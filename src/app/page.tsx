@@ -1,11 +1,14 @@
 import Image from "next/image";
+import Link from "next/link";
+import Navbar from "@/components/Navbar";
 
 export default function Home() {
   const storeName = process.env.NEXT_PUBLIC_STORE_NAME ?? "NovaMart";
 
   return (
-    <main className="flex flex-1 flex-col bg-slate-50 text-slate-900">
-      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center gap-16 px-6 py-16 sm:px-10">
+    <div className="flex flex-1 flex-col bg-slate-50 text-slate-900">
+      <Navbar />
+      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center gap-16 px-6 py-16 sm:px-10">
         {/* Hero Section */}
         <section className="flex flex-col items-start gap-6 rounded-2xl bg-white p-8 shadow-sm ring-1 ring-slate-200 sm:p-12">
           <div className="flex items-center gap-4">
@@ -29,6 +32,33 @@ export default function Home() {
               Welcome to {storeName} — a modern e-commerce storefront built for
               quality goods, clean design, and effortless shopping.
             </p>
+          </div>
+
+          <div className="flex flex-wrap gap-3 text-sm">
+            <Link
+              href="/store"
+              className="rounded-lg bg-slate-900 px-4 py-2 font-medium text-white hover:bg-slate-700"
+            >
+              Visit Store
+            </Link>
+            <Link
+              href="/shop/electronics/mobile/android"
+              className="rounded-lg border border-slate-300 px-4 py-2 font-medium text-slate-700 hover:bg-slate-100"
+            >
+              Browse Shop Categories
+            </Link>
+            <Link
+              href="/terms"
+              className="rounded-lg border border-slate-300 px-4 py-2 font-medium text-slate-700 hover:bg-slate-100"
+            >
+              Terms
+            </Link>
+            <Link
+              href="/dashboard"
+              className="rounded-lg border border-slate-300 px-4 py-2 font-medium text-slate-700 hover:bg-slate-100"
+            >
+              Dashboard
+            </Link>
           </div>
         </section>
 
@@ -69,7 +99,7 @@ export default function Home() {
             </div>
           </div>
         </section>
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }
