@@ -1,46 +1,71 @@
 import Image from "next/image";
 import Link from "next/link";
-import { products } from "@/lib/products";
+import { fetchProducts } from "@/lib/products";
 
 type Props = {
   searchParams: Promise<{
+    category?: string;
+    subCategory?: string;
     search?: string;
     page?: string;
     sort?: string;
   }>;
 };
 
+function buildProductsUrl(params: {
+  category?: string;
+  subCategory?: string;
+  search?: string;
+  sort?: string;
+  page?: number;
+}) {
+  const query = new URLSearchParams();
+  if (params.category) query.set("category", params.category);
+  if (params.subCategory) query.set("subCategory", params.subCategory);
+  if (params.search) query.set("search", params.search);
+  if (params.sort) query.set("sort", params.sort);
+  if (params.page && params.page > 1) query.set("page", String(params.page));
+
+  const qs = query.toString();
+  return `/products${qs ? `?${qs}` : ""}`;
+}
+
 export default async function ProductsPage({ searchParams }: Props) {
-  const { search, page, sort } = await searchParams;
+  const { category, subCategory, search, page, sort } = await searchParams;
 
-  const query = search?.trim().toLowerCase() ?? "";
-  let filteredProducts = query
-    ? products.filter(
-        (product) =>
-          product.name.toLowerCase().includes(query) ||
-          product.brand.toLowerCase().includes(query) ||
-          product.category.toLowerCase().includes(query) ||
-          product.description.toLowerCase().includes(query)
-      )
-    : [...products];
-
-  if (sort === "price") {
-    filteredProducts = [...filteredProducts].sort((a, b) => a.price - b.price);
-  }
+  const { products, pagination } = await fetchProducts({
+    category,
+    subCategory,
+    search,
+    sort,
+    page,
+  });
 
   return (
     <div className="flex flex-col gap-8">
       <div className="space-y-2">
         <h1 className="text-3xl font-bold tracking-tight">Products</h1>
         <p className="text-slate-600">
-          Browse our catalog or test search parameters and dynamic product
-          routes.
+          Showing page {pagination.page} of {pagination.totalPages} (
+          {pagination.totalItems} products)
         </p>
       </div>
 
       <section className="rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
-        <h2 className="text-lg font-semibold">Active Search Parameters</h2>
-        <dl className="mt-4 grid gap-3 sm:grid-cols-3">
+        <h2 className="text-lg font-semibold">Active Filters &amp; Query</h2>
+        <dl className="mt-4 grid gap-3 sm:grid-cols-5">
+          <div className="rounded-lg bg-slate-50 p-3">
+            <dt className="text-xs font-medium uppercase text-slate-500">
+              category
+            </dt>
+            <dd className="mt-1 font-mono text-sm">{category ?? "all"}</dd>
+          </div>
+          <div className="rounded-lg bg-slate-50 p-3">
+            <dt className="text-xs font-medium uppercase text-slate-500">
+              subCategory
+            </dt>
+            <dd className="mt-1 font-mono text-sm">{subCategory ?? "all"}</dd>
+          </div>
           <div className="rounded-lg bg-slate-50 p-3">
             <dt className="text-xs font-medium uppercase text-slate-500">
               search
@@ -51,7 +76,7 @@ export default async function ProductsPage({ searchParams }: Props) {
             <dt className="text-xs font-medium uppercase text-slate-500">
               page
             </dt>
-            <dd className="mt-1 font-mono text-sm">{page ?? "1"}</dd>
+            <dd className="mt-1 font-mono text-sm">{pagination.page}</dd>
           </div>
           <div className="rounded-lg bg-slate-50 p-3">
             <dt className="text-xs font-medium uppercase text-slate-500">
@@ -63,29 +88,35 @@ export default async function ProductsPage({ searchParams }: Props) {
 
         <div className="mt-4 flex flex-wrap gap-3 text-sm">
           <Link
-            href="/products?search=phone&page=2&sort=price"
+            href="/products?category=electronics&subCategory=earphone"
             className="rounded-md bg-slate-100 px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-200"
           >
-            Try ?search=phone&amp;page=2&amp;sort=price
+            Electronics / Earphone
+          </Link>
+          <Link
+            href="/products?search=phone&page=1&sort=price"
+            className="rounded-md bg-slate-100 px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-200"
+          >
+            Search &quot;phone&quot; (Price Sort)
           </Link>
           <Link
             href="/products"
             className="rounded-md bg-slate-100 px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-200"
           >
-            Clear Parameters
+            Clear Filters
           </Link>
         </div>
       </section>
 
       <section className="space-y-4">
         <h2 className="text-lg font-semibold">Catalog</h2>
-        {filteredProducts.length === 0 ? (
+        {products.length === 0 ? (
           <p className="rounded-xl bg-white p-6 text-sm text-slate-600 shadow-sm ring-1 ring-slate-200">
-            No products matched your search.
+            No products matched your filters.
           </p>
         ) : (
           <div className="grid gap-4 sm:grid-cols-3">
-            {filteredProducts.map((product) => (
+            {products.map((product) => (
               <Link
                 key={product.id}
                 href={`/products/${product.id}`}
@@ -99,7 +130,8 @@ export default async function ProductsPage({ searchParams }: Props) {
                   className="mb-4 h-36 w-full rounded-lg object-cover"
                 />
                 <span className="text-xs font-medium text-slate-500">
-                  {product.brand} &middot; {product.category}
+                  {product.brand} &middot; {product.category} /{" "}
+                  {product.subCategory}
                 </span>
                 <h3 className="mt-1 font-semibold text-slate-900">
                   {product.name}
@@ -120,6 +152,51 @@ export default async function ProductsPage({ searchParams }: Props) {
           </div>
         )}
       </section>
+
+      <div className="flex items-center justify-between rounded-xl bg-white px-6 py-4 shadow-sm ring-1 ring-slate-200">
+        <span className="text-sm text-slate-600">
+          Page {pagination.page} of {pagination.totalPages}
+        </span>
+        <div className="flex gap-3 text-sm">
+          {pagination.hasPrevPage ? (
+            <Link
+              href={buildProductsUrl({
+                category,
+                subCategory,
+                search,
+                sort,
+                page: pagination.page - 1,
+              })}
+              className="rounded-lg border border-slate-300 px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-100"
+            >
+              Previous
+            </Link>
+          ) : (
+            <span className="rounded-lg border border-slate-200 px-3 py-1.5 font-medium text-slate-400">
+              Previous
+            </span>
+          )}
+
+          {pagination.hasNextPage ? (
+            <Link
+              href={buildProductsUrl({
+                category,
+                subCategory,
+                search,
+                sort,
+                page: pagination.page + 1,
+              })}
+              className="rounded-lg border border-slate-300 px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-100"
+            >
+              Next
+            </Link>
+          ) : (
+            <span className="rounded-lg border border-slate-200 px-3 py-1.5 font-medium text-slate-400">
+              Next
+            </span>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

@@ -19,7 +19,7 @@ export default function ProductSidebar() {
             </li>
             <li>
               <Link
-                href="/categories/electronics"
+                href="/products?category=electronics"
                 className="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
               >
                 Electronics
@@ -27,10 +27,18 @@ export default function ProductSidebar() {
             </li>
             <li>
               <Link
-                href="/categories/electronics/mobile"
+                href="/products?category=accessories"
                 className="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
               >
-                Mobile
+                Accessories
+              </Link>
+            </li>
+            <li>
+              <Link
+                href="/products?category=audio"
+                className="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+              >
+                Audio
               </Link>
             </li>
           </ul>
@@ -43,10 +51,18 @@ export default function ProductSidebar() {
           <ul className="mt-2 space-y-1 text-sm">
             <li>
               <Link
-                href="/products?search=phone"
+                href="/products?category=electronics&subCategory=earphone"
                 className="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
               >
-                Smartphones
+                Electronics / Earphone
+              </Link>
+            </li>
+            <li>
+              <Link
+                href="/products?category=electronics&subCategory=mobile"
+                className="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+              >
+                Electronics / Mobile
               </Link>
             </li>
             <li>
@@ -75,7 +91,7 @@ export default function ProductSidebar() {
           <ul className="mt-2 space-y-1 text-sm">
             <li>
               <Link
-                href="/products?search=nova"
+                href="/products?search=NovaTech"
                 className="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
               >
                 NovaTech
@@ -83,7 +99,7 @@ export default function ProductSidebar() {
             </li>
             <li>
               <Link
-                href="/products?search=apex"
+                href="/products?search=Apex%20Gear"
                 className="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
               >
                 Apex Gear
@@ -91,7 +107,7 @@ export default function ProductSidebar() {
             </li>
             <li>
               <Link
-                href="/products?search=zen"
+                href="/products?search=ZenCraft"
                 className="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
               >
                 ZenCraft

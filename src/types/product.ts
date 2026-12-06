@@ -13,8 +13,23 @@ export interface Product {
   price: number;
   brand: string;
   category: string;
+  subCategory: string;
   rating: number;
   images: string[];
   stock: number;
   variants: ProductVariant[];
+}
+
+export interface PaginationInfo {
+  page: number;
+  limit: number;
+  totalItems: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPrevPage: boolean;
+}
+
+export interface ProductsResponse {
+  products: Product[];
+  pagination: PaginationInfo;
 }
