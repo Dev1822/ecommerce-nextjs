@@ -1,4 +1,6 @@
+import Image from "next/image";
 import Link from "next/link";
+import { products } from "@/lib/products";
 
 type Props = {
   searchParams: Promise<{
@@ -10,6 +12,21 @@ type Props = {
 
 export default async function ProductsPage({ searchParams }: Props) {
   const { search, page, sort } = await searchParams;
+
+  const query = search?.trim().toLowerCase() ?? "";
+  let filteredProducts = query
+    ? products.filter(
+        (product) =>
+          product.name.toLowerCase().includes(query) ||
+          product.brand.toLowerCase().includes(query) ||
+          product.category.toLowerCase().includes(query) ||
+          product.description.toLowerCase().includes(query)
+      )
+    : [...products];
+
+  if (sort === "price") {
+    filteredProducts = [...filteredProducts].sort((a, b) => a.price - b.price);
+  }
 
   return (
     <div className="flex flex-col gap-8">
@@ -61,21 +78,47 @@ export default async function ProductsPage({ searchParams }: Props) {
       </section>
 
       <section className="space-y-4">
-        <h2 className="text-lg font-semibold">Sample Product Pages</h2>
-        <div className="grid gap-4 sm:grid-cols-3">
-          {["1", "25", "100"].map((id) => (
-            <Link
-              key={id}
-              href={`/products/${id}`}
-              className="rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200 transition hover:ring-slate-400"
-            >
-              <p className="font-semibold text-slate-900">Product #{id}</p>
-              <p className="mt-1 text-sm text-slate-500">
-                View /products/{id}
-              </p>
-            </Link>
-          ))}
-        </div>
+        <h2 className="text-lg font-semibold">Catalog</h2>
+        {filteredProducts.length === 0 ? (
+          <p className="rounded-xl bg-white p-6 text-sm text-slate-600 shadow-sm ring-1 ring-slate-200">
+            No products matched your search.
+          </p>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-3">
+            {filteredProducts.map((product) => (
+              <Link
+                key={product.id}
+                href={`/products/${product.id}`}
+                className="flex flex-col rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200 transition hover:ring-slate-400"
+              >
+                <Image
+                  src={product.images[0]}
+                  alt={product.name}
+                  width={240}
+                  height={180}
+                  className="mb-4 h-36 w-full rounded-lg object-cover"
+                />
+                <span className="text-xs font-medium text-slate-500">
+                  {product.brand} &middot; {product.category}
+                </span>
+                <h3 className="mt-1 font-semibold text-slate-900">
+                  {product.name}
+                </h3>
+                <p className="mt-1 line-clamp-2 text-sm text-slate-500">
+                  {product.description}
+                </p>
+                <div className="mt-auto flex items-center justify-between pt-4 text-sm">
+                  <span className="font-bold text-slate-900">
+                    ${product.price}
+                  </span>
+                  <span className="text-slate-500">
+                    ★ {product.rating} &middot; {product.stock} in stock
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );
