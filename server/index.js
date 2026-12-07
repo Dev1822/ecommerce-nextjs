@@ -9,8 +9,14 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 4000;
 
+app.use(express.json());
+
 const productsPath = path.join(__dirname, "product.json");
-const products = JSON.parse(fs.readFileSync(productsPath, "utf-8"));
+let products = JSON.parse(fs.readFileSync(productsPath, "utf-8"));
+
+function saveProducts() {
+  fs.writeFileSync(productsPath, JSON.stringify(products));
+}
 
 app.get("/products", (req, res) => {
   const { category, subCategory, search, sort } = req.query;
@@ -75,6 +81,81 @@ app.get("/products/:id", (req, res) => {
   }
 
   return res.json(product);
+});
+
+app.post("/products", (req, res) => {
+  const { name, description, price, category, stock, imageUrl } = req.body ?? {};
+  const maxId = products.reduce(
+    (max, item) => Math.max(max, Number.parseInt(item.id, 10) || 0),
+    0
+  );
+  const id = String(maxId + 1);
+
+  const newProduct = {
+    id,
+    name: String(name),
+    description: String(description),
+    price: Number(price),
+    brand: "NovaMart",
+    category: String(category),
+    subCategory: "general",
+    rating: 4.5,
+    images: [String(imageUrl)],
+    stock: Number(stock),
+    variants: [
+      {
+        id: `v-${id}-1`,
+        name: "Standard",
+        color: "Default",
+        price: Number(price),
+        stock: Number(stock),
+      },
+    ],
+  };
+
+  products.unshift(newProduct);
+  saveProducts();
+
+  return res.status(201).json(newProduct);
+});
+
+app.put("/products/:id", (req, res) => {
+  const index = products.findIndex((p) => p.id === req.params.id);
+
+  if (index === -1) {
+    return res.status(404).json({ message: "Product not found" });
+  }
+
+  const { name, description, price, category, stock, imageUrl } = req.body ?? {};
+  const existing = products[index];
+
+  const updatedProduct = {
+    ...existing,
+    name: String(name),
+    description: String(description),
+    price: Number(price),
+    category: String(category),
+    stock: Number(stock),
+    images: [String(imageUrl)],
+  };
+
+  products[index] = updatedProduct;
+  saveProducts();
+
+  return res.json(updatedProduct);
+});
+
+app.delete("/products/:id", (req, res) => {
+  const index = products.findIndex((p) => p.id === req.params.id);
+
+  if (index === -1) {
+    return res.status(404).json({ message: "Product not found" });
+  }
+
+  const [deleted] = products.splice(index, 1);
+  saveProducts();
+
+  return res.json({ deleted });
 });
 
 app.listen(PORT, () => {
