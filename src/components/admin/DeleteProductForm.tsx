@@ -1,12 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import {
-  type DeleteActionState,
-  deleteProductAction,
-} from "@/app/admin/actions";
-
-const initialState: DeleteActionState = {};
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 
 export default function DeleteProductForm({
   productId,
@@ -15,12 +10,34 @@ export default function DeleteProductForm({
   productId: string;
   productName: string;
 }) {
+  const router = useRouter();
   const [confirming, setConfirming] = useState(false);
-  const boundDeleteAction = deleteProductAction.bind(null, productId);
-  const [state, formAction, pending] = useActionState(
-    boundDeleteAction,
-    initialState
-  );
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleDelete() {
+    setPending(true);
+    setError(null);
+
+    try {
+      const response = await fetch(`/api/products/${productId}`, {
+        method: "DELETE",
+      });
+
+      if (!response.ok) {
+        const payload = await response.json().catch(() => ({}));
+        setError(payload.error ?? "Failed to delete product.");
+        return;
+      }
+
+      setConfirming(false);
+      router.refresh();
+    } catch {
+      setError("Network error while deleting product.");
+    } finally {
+      setPending(false);
+    }
+  }
 
   if (!confirming) {
     return (
@@ -32,9 +49,9 @@ export default function DeleteProductForm({
         >
           Delete
         </button>
-        {state.error && (
+        {error && (
           <p role="alert" className="text-xs text-red-600">
-            {state.error}
+            {error}
           </p>
         )}
       </div>
@@ -42,11 +59,12 @@ export default function DeleteProductForm({
   }
 
   return (
-    <form action={formAction} className="inline-flex items-center gap-2">
+    <div className="inline-flex items-center gap-2">
       <span className="text-xs text-slate-600">Delete {productName}?</span>
       <button
-        type="submit"
+        type="button"
         disabled={pending}
+        onClick={handleDelete}
         className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {pending ? "Deleting..." : "Confirm"}
@@ -59,11 +77,11 @@ export default function DeleteProductForm({
       >
         Cancel
       </button>
-      {state.error && (
+      {error && (
         <p role="alert" className="text-xs text-red-600">
-          {state.error}
+          {error}
         </p>
       )}
-    </form>
+    </div>
   );
 }

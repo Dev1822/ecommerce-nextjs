@@ -4,7 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import type { PaginationInfo, Product } from "@/types/product";
+import type { PaginationInfo, Product, ProductsResponse } from "@/types/product";
 
 type Props = {
   initialProducts: Product[];
@@ -20,16 +20,46 @@ export default function ProductCatalogClient({
   const initialSearch = searchParams.get("search") ?? "";
   const initialSort = searchParams.get("sort") ?? "default";
 
+  const [items, setItems] = useState<Product[]>(initialProducts);
+  const [totalItems, setTotalItems] = useState(pagination.totalItems);
+  const [loadingApi, setLoadingApi] = useState(false);
+  const [apiError, setApiError] = useState<string | null>(null);
+
   const [search, setSearch] = useState(initialSearch);
   const [category, setCategory] = useState(initialCategory);
   const [sort, setSort] = useState(initialSort);
+
+  async function refreshFromApi(selectedCategory = category) {
+    setLoadingApi(true);
+    setApiError(null);
+
+    try {
+      const qs =
+        selectedCategory !== "all"
+          ? `?category=${encodeURIComponent(selectedCategory)}`
+          : "";
+      const response = await fetch(`/api/products${qs}`);
+      if (!response.ok) {
+        throw new Error("Failed to load products from /api/products.");
+      }
+      const data = (await response.json()) as ProductsResponse;
+      setItems(data.products);
+      setTotalItems(data.pagination.totalItems);
+    } catch (err) {
+      setApiError(
+        err instanceof Error ? err.message : "Failed to refresh products."
+      );
+    } finally {
+      setLoadingApi(false);
+    }
+  }
 
   const categories = Array.from(
     new Set(initialProducts.map((product) => product.category))
   );
 
   const query = search.trim().toLowerCase();
-  let filtered = initialProducts.filter((product) => {
+  let filtered = items.filter((product) => {
     const matchesCategory =
       category === "all" ||
       product.category.toLowerCase() === category.toLowerCase();
@@ -53,11 +83,27 @@ export default function ProductCatalogClient({
           <h2 className="text-lg font-semibold">
             Filter &amp; Search Products (Client-Side)
           </h2>
-          <span className="text-xs text-slate-500">
-            Showing {filtered.length} of {initialProducts.length} loaded items (
-            {pagination.totalItems} total in API)
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="text-xs text-slate-500">
+              Showing {filtered.length} of {items.length} loaded items (
+              {totalItems} total)
+            </span>
+            <button
+              type="button"
+              disabled={loadingApi}
+              onClick={() => refreshFromApi(category)}
+              className="rounded-lg border border-slate-300 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+            >
+              {loadingApi ? "Refreshing..." : "Refresh from /api/products"}
+            </button>
+          </div>
         </div>
+
+        {apiError && (
+          <p role="alert" className="mt-2 text-xs text-red-600">
+            {apiError}
+          </p>
+        )}
 
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
           <div>
@@ -87,7 +133,11 @@ export default function ProductCatalogClient({
             <select
               id="product-category"
               value={category}
-              onChange={(e) => setCategory(e.target.value)}
+              onChange={(e) => {
+                const next = e.target.value;
+                setCategory(next);
+                void refreshFromApi(next);
+              }}
               className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
             >
               <option value="all">All Categories</option>

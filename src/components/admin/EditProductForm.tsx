@@ -1,56 +1,96 @@
 "use client";
 
-import { useActionState } from "react";
-import { useFormStatus } from "react-dom";
+import { useState } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useRouter } from "next/navigation";
+import { useForm } from "react-hook-form";
 import {
-  type ProductActionState,
-  updateProductAction,
-} from "@/app/admin/actions";
+  type ProductFormValues,
+  productSchema,
+} from "@/lib/validations/product.schema";
 import type { Product } from "@/types/product";
 
-function SubmitButton() {
-  const { pending } = useFormStatus();
-
-  return (
-    <button
-      type="submit"
-      disabled={pending}
-      className="rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
-    >
-      {pending ? "Saving Changes..." : "Save Changes"}
-    </button>
-  );
-}
+type FieldErrors = Partial<Record<keyof ProductFormValues, string>>;
 
 export default function EditProductForm({ product }: { product: Product }) {
-  const initialState: ProductActionState = {
-    values: {
+  const router = useRouter();
+  const [pending, setPending] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [serverErrors, setServerErrors] = useState<FieldErrors>({});
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<ProductFormValues>({
+    resolver: zodResolver(productSchema),
+    defaultValues: {
       name: product.name,
       description: product.description,
-      price: String(product.price),
+      price: product.price,
       category: product.category,
-      stock: String(product.stock),
+      stock: product.stock,
       imageUrl: product.images[0] ?? "/images/product-phone.svg",
     },
-  };
+  });
 
-  const boundUpdateAction = updateProductAction.bind(null, product.id);
-  const [state, formAction] = useActionState(boundUpdateAction, initialState);
+  async function onValid(data: ProductFormValues) {
+    setPending(true);
+    setErrorMessage(null);
+    setServerErrors({});
 
-  const values = state.values ?? initialState.values!;
+    try {
+      const response = await fetch(`/api/products/${product.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+
+      const payload = await response.json();
+
+      if (!response.ok) {
+        const details = (payload.details ?? {}) as Record<string, string[]>;
+        setServerErrors({
+          name: details.name?.[0],
+          description: details.description?.[0],
+          price: details.price?.[0],
+          category: details.category?.[0],
+          stock: details.stock?.[0],
+          imageUrl: details.imageUrl?.[0],
+        });
+        setErrorMessage(payload.error ?? "Failed to update product.");
+        return;
+      }
+
+      router.push("/admin");
+      router.refresh();
+    } catch {
+      setErrorMessage("Network error while updating product.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  const nameError = errors.name?.message ?? serverErrors.name;
+  const descriptionError =
+    errors.description?.message ?? serverErrors.description;
+  const priceError = errors.price?.message ?? serverErrors.price;
+  const categoryError = errors.category?.message ?? serverErrors.category;
+  const stockError = errors.stock?.message ?? serverErrors.stock;
+  const imageUrlError = errors.imageUrl?.message ?? serverErrors.imageUrl;
 
   return (
     <form
-      action={formAction}
+      onSubmit={handleSubmit(onValid)}
       noValidate
       className="space-y-5 rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8"
     >
-      {state.message && (
+      {errorMessage && (
         <div
           role="alert"
           className="rounded-lg bg-red-50 px-4 py-3 text-sm font-medium text-red-800 ring-1 ring-red-200"
         >
-          {state.message}
+          {errorMessage}
         </div>
       )}
 
@@ -63,19 +103,18 @@ export default function EditProductForm({ product }: { product: Product }) {
         </label>
         <input
           id="edit-name"
-          name="name"
           type="text"
-          defaultValue={values.name}
-          aria-describedby={state.errors?.name ? "edit-name-error" : undefined}
+          aria-describedby={nameError ? "edit-name-error" : undefined}
+          {...register("name")}
           className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
         />
-        {state.errors?.name && (
+        {nameError && (
           <p
             id="edit-name-error"
             role="alert"
             className="mt-1 text-xs text-red-600"
           >
-            {state.errors.name}
+            {nameError}
           </p>
         )}
       </div>
@@ -89,21 +128,20 @@ export default function EditProductForm({ product }: { product: Product }) {
         </label>
         <textarea
           id="edit-description"
-          name="description"
           rows={3}
-          defaultValue={values.description}
           aria-describedby={
-            state.errors?.description ? "edit-description-error" : undefined
+            descriptionError ? "edit-description-error" : undefined
           }
+          {...register("description")}
           className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
         />
-        {state.errors?.description && (
+        {descriptionError && (
           <p
             id="edit-description-error"
             role="alert"
             className="mt-1 text-xs text-red-600"
           >
-            {state.errors.description}
+            {descriptionError}
           </p>
         )}
       </div>
@@ -118,22 +156,19 @@ export default function EditProductForm({ product }: { product: Product }) {
           </label>
           <input
             id="edit-price"
-            name="price"
             type="number"
             step="0.01"
-            defaultValue={values.price}
-            aria-describedby={
-              state.errors?.price ? "edit-price-error" : undefined
-            }
+            aria-describedby={priceError ? "edit-price-error" : undefined}
+            {...register("price", { valueAsNumber: true })}
             className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
           />
-          {state.errors?.price && (
+          {priceError && (
             <p
               id="edit-price-error"
               role="alert"
               className="mt-1 text-xs text-red-600"
             >
-              {state.errors.price}
+              {priceError}
             </p>
           )}
         </div>
@@ -147,21 +182,18 @@ export default function EditProductForm({ product }: { product: Product }) {
           </label>
           <input
             id="edit-category"
-            name="category"
             type="text"
-            defaultValue={values.category}
-            aria-describedby={
-              state.errors?.category ? "edit-category-error" : undefined
-            }
+            aria-describedby={categoryError ? "edit-category-error" : undefined}
+            {...register("category")}
             className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
           />
-          {state.errors?.category && (
+          {categoryError && (
             <p
               id="edit-category-error"
               role="alert"
               className="mt-1 text-xs text-red-600"
             >
-              {state.errors.category}
+              {categoryError}
             </p>
           )}
         </div>
@@ -175,21 +207,18 @@ export default function EditProductForm({ product }: { product: Product }) {
           </label>
           <input
             id="edit-stock"
-            name="stock"
             type="number"
-            defaultValue={values.stock}
-            aria-describedby={
-              state.errors?.stock ? "edit-stock-error" : undefined
-            }
+            aria-describedby={stockError ? "edit-stock-error" : undefined}
+            {...register("stock", { valueAsNumber: true })}
             className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
           />
-          {state.errors?.stock && (
+          {stockError && (
             <p
               id="edit-stock-error"
               role="alert"
               className="mt-1 text-xs text-red-600"
             >
-              {state.errors.stock}
+              {stockError}
             </p>
           )}
         </div>
@@ -204,26 +233,29 @@ export default function EditProductForm({ product }: { product: Product }) {
         </label>
         <input
           id="edit-imageUrl"
-          name="imageUrl"
           type="text"
-          defaultValue={values.imageUrl}
-          aria-describedby={
-            state.errors?.imageUrl ? "edit-imageUrl-error" : undefined
-          }
+          aria-describedby={imageUrlError ? "edit-imageUrl-error" : undefined}
+          {...register("imageUrl")}
           className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
         />
-        {state.errors?.imageUrl && (
+        {imageUrlError && (
           <p
             id="edit-imageUrl-error"
             role="alert"
             className="mt-1 text-xs text-red-600"
           >
-            {state.errors.imageUrl}
+            {imageUrlError}
           </p>
         )}
       </div>
 
-      <SubmitButton />
+      <button
+        type="submit"
+        disabled={pending}
+        className="rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {pending ? "Saving Changes..." : "Save Changes"}
+      </button>
     </form>
   );
 }

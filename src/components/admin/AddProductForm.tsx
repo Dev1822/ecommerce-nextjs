@@ -1,24 +1,22 @@
 "use client";
 
-import { startTransition, useActionState, useEffect } from "react";
+import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import {
-  createProductAction,
-  type ProductActionState,
-} from "@/app/admin/actions";
-import {
   type ProductFormValues,
   productSchema,
-} from "@/lib/schemas/product";
+} from "@/lib/validations/product.schema";
 
-const initialState: ProductActionState = {};
+type FieldErrors = Partial<Record<keyof ProductFormValues, string>>;
 
 export default function AddProductForm() {
-  const [state, formAction, pending] = useActionState(
-    createProductAction,
-    initialState
-  );
+  const [pending, setPending] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+  const [serverErrors, setServerErrors] = useState<FieldErrors>({});
 
   const {
     register,
@@ -28,17 +26,50 @@ export default function AddProductForm() {
   } = useForm<ProductFormValues>({
     resolver: zodResolver(productSchema),
     defaultValues: {
-      name: state.values?.name ?? "",
-      description: state.values?.description ?? "",
-      price: state.values?.price ? Number(state.values.price) : undefined,
-      category: state.values?.category ?? "electronics",
-      stock: state.values?.stock ? Number(state.values.stock) : 10,
-      imageUrl: state.values?.imageUrl ?? "/images/product-phone.svg",
+      name: "",
+      description: "",
+      price: undefined,
+      category: "electronics",
+      stock: 10,
+      imageUrl: "/images/product-phone.svg",
     },
   });
 
-  useEffect(() => {
-    if (state.success) {
+  async function onValid(data: ProductFormValues) {
+    setPending(true);
+    setStatusMessage(null);
+    setServerErrors({});
+
+    try {
+      const response = await fetch("/api/products", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+
+      const payload = await response.json();
+
+      if (!response.ok) {
+        const details = (payload.details ?? {}) as Record<string, string[]>;
+        setServerErrors({
+          name: details.name?.[0],
+          description: details.description?.[0],
+          price: details.price?.[0],
+          category: details.category?.[0],
+          stock: details.stock?.[0],
+          imageUrl: details.imageUrl?.[0],
+        });
+        setStatusMessage({
+          type: "error",
+          text: payload.error ?? "Failed to create product.",
+        });
+        return;
+      }
+
+      setStatusMessage({
+        type: "success",
+        text: `Product "${payload.name}" (#${payload.id}) created via POST /api/products.`,
+      });
       reset({
         name: "",
         description: "",
@@ -47,30 +78,23 @@ export default function AddProductForm() {
         stock: 10,
         imageUrl: "/images/product-phone.svg",
       });
+    } catch {
+      setStatusMessage({
+        type: "error",
+        text: "Network error while creating product.",
+      });
+    } finally {
+      setPending(false);
     }
-  }, [state.success, reset]);
-
-  function onValid(data: ProductFormValues) {
-    const formData = new FormData();
-    formData.set("name", data.name);
-    formData.set("description", data.description);
-    formData.set("price", String(data.price));
-    formData.set("category", data.category);
-    formData.set("stock", String(data.stock));
-    formData.set("imageUrl", data.imageUrl);
-
-    startTransition(() => {
-      formAction(formData);
-    });
   }
 
-  const nameError = errors.name?.message ?? state.errors?.name;
+  const nameError = errors.name?.message ?? serverErrors.name;
   const descriptionError =
-    errors.description?.message ?? state.errors?.description;
-  const priceError = errors.price?.message ?? state.errors?.price;
-  const categoryError = errors.category?.message ?? state.errors?.category;
-  const stockError = errors.stock?.message ?? state.errors?.stock;
-  const imageUrlError = errors.imageUrl?.message ?? state.errors?.imageUrl;
+    errors.description?.message ?? serverErrors.description;
+  const priceError = errors.price?.message ?? serverErrors.price;
+  const categoryError = errors.category?.message ?? serverErrors.category;
+  const stockError = errors.stock?.message ?? serverErrors.stock;
+  const imageUrlError = errors.imageUrl?.message ?? serverErrors.imageUrl;
 
   return (
     <form
@@ -78,16 +102,16 @@ export default function AddProductForm() {
       noValidate
       className="space-y-5 rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8"
     >
-      {state.message && (
+      {statusMessage && (
         <div
           role="alert"
           className={`rounded-lg px-4 py-3 text-sm font-medium ${
-            state.success
+            statusMessage.type === "success"
               ? "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200"
               : "bg-red-50 text-red-800 ring-1 ring-red-200"
           }`}
         >
-          {state.message}
+          {statusMessage.text}
         </div>
       )}
 
