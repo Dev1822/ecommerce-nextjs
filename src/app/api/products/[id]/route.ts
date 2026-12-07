@@ -1,15 +1,15 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { checkAdminAccess } from "@/lib/auth";
+import { connectToDatabase } from "@/lib/mongodb";
 import {
-  deleteProductService,
-  findProductById,
-  patchProductService,
-  replaceProductService,
-} from "@/lib/services/product.service";
+  buildProductIdQuery,
+  serializeMongoProduct,
+} from "@/lib/serialize-product";
 import {
   productPatchSchema,
   productSchema,
 } from "@/lib/validations/product.schema";
+import Product from "@/models/Product";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -18,14 +18,18 @@ type RouteContext = {
 // GET /api/products/:id
 export async function GET(_request: Request, context: RouteContext) {
   try {
+    await connectToDatabase();
     const { id } = await context.params;
-    const product = await findProductById(id);
+    const doc = await Product.findOne(buildProductIdQuery(id)).lean();
 
-    if (!product) {
+    if (!doc) {
       return Response.json({ error: "Product not found." }, { status: 404 });
     }
 
-    return Response.json(product, { status: 200 });
+    return Response.json(
+      serializeMongoProduct(doc as Record<string, unknown>),
+      { status: 200 }
+    );
   } catch (error) {
     console.error("GET /api/products/[id] error:", error);
     return Response.json(
@@ -66,7 +70,20 @@ export async function PUT(request: Request, context: RouteContext) {
       );
     }
 
-    const updated = await replaceProductService(id, result.data);
+    await connectToDatabase();
+    const updated = await Product.findOneAndUpdate(
+      buildProductIdQuery(id),
+      {
+        name: result.data.name,
+        description: result.data.description,
+        price: result.data.price,
+        category: result.data.category,
+        stock: result.data.stock,
+        imageUrl: result.data.imageUrl,
+      },
+      { new: true }
+    ).lean();
+
     if (!updated) {
       return Response.json({ error: "Product not found." }, { status: 404 });
     }
@@ -77,7 +94,10 @@ export async function PUT(request: Request, context: RouteContext) {
     revalidatePath(`/products/${id}`);
     revalidatePath("/admin");
 
-    return Response.json(updated, { status: 200 });
+    return Response.json(
+      serializeMongoProduct(updated as Record<string, unknown>),
+      { status: 200 }
+    );
   } catch (error) {
     console.error("PUT /api/products/[id] error:", error);
     return Response.json(
@@ -118,7 +138,13 @@ export async function PATCH(request: Request, context: RouteContext) {
       );
     }
 
-    const updated = await patchProductService(id, result.data);
+    await connectToDatabase();
+    const updated = await Product.findOneAndUpdate(
+      buildProductIdQuery(id),
+      result.data,
+      { new: true }
+    ).lean();
+
     if (!updated) {
       return Response.json({ error: "Product not found." }, { status: 404 });
     }
@@ -129,7 +155,10 @@ export async function PATCH(request: Request, context: RouteContext) {
     revalidatePath(`/products/${id}`);
     revalidatePath("/admin");
 
-    return Response.json(updated, { status: 200 });
+    return Response.json(
+      serializeMongoProduct(updated as Record<string, unknown>),
+      { status: 200 }
+    );
   } catch (error) {
     console.error("PATCH /api/products/[id] error:", error);
     return Response.json(
@@ -140,7 +169,7 @@ export async function PATCH(request: Request, context: RouteContext) {
 }
 
 // DELETE /api/products/:id
-export async function DELETE(request: Request, context: RouteContext) {
+export async function DELETE(_request: Request, context: RouteContext) {
   try {
     const access = await checkAdminAccess();
     if (!access.authorized) {
@@ -148,7 +177,8 @@ export async function DELETE(request: Request, context: RouteContext) {
     }
 
     const { id } = await context.params;
-    const deleted = await deleteProductService(id);
+    await connectToDatabase();
+    const deleted = await Product.findOneAndDelete(buildProductIdQuery(id));
 
     if (!deleted) {
       return Response.json({ error: "Product not found." }, { status: 404 });

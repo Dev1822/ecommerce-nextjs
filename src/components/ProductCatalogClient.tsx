@@ -4,6 +4,8 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import AddToCartButton from "@/components/AddToCartButton";
+import WishlistButton from "@/components/WishlistButton";
 import type { PaginationInfo, Product, ProductsResponse } from "@/types/product";
 
 type Props = {
@@ -176,25 +178,26 @@ export default function ProductCatalogClient({
       ) : (
         <div className="grid gap-4 sm:grid-cols-3">
           {filtered.map((product) => (
-            <Link
+            <div
               key={product.id}
-              href={`/products/${product.id}`}
               className="flex flex-col rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200 transition hover:ring-slate-400"
             >
-              <Image
-                src={product.images[0]}
-                alt={product.name}
-                width={240}
-                height={180}
-                className="mb-4 h-36 w-full rounded-lg object-cover"
-              />
-              <span className="text-xs font-medium text-slate-500">
-                {product.brand} &middot; {product.category} /{" "}
-                {product.subCategory}
-              </span>
-              <h3 className="mt-1 font-semibold text-slate-900">
-                {product.name}
-              </h3>
+              <Link href={`/products/${product.id}`} className="block">
+                <Image
+                  src={product.images[0]}
+                  alt={product.name}
+                  width={240}
+                  height={180}
+                  className="mb-4 h-36 w-full rounded-lg object-cover"
+                />
+                <span className="text-xs font-medium text-slate-500">
+                  {product.brand} &middot; {product.category} /{" "}
+                  {product.subCategory}
+                </span>
+                <h3 className="mt-1 font-semibold text-slate-900 hover:underline">
+                  {product.name}
+                </h3>
+              </Link>
               <p className="mt-1 line-clamp-2 text-sm text-slate-500">
                 {product.description}
               </p>
@@ -206,7 +209,16 @@ export default function ProductCatalogClient({
                   ★ {product.rating} &middot; {product.stock} in stock
                 </span>
               </div>
-            </Link>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <AddToCartButton
+                  productId={product.id}
+                  productName={product.name}
+                  price={product.price}
+                  compact
+                />
+                <WishlistButton productId={product.id} compact />
+              </div>
+            </div>
           ))}
         </div>
       )}

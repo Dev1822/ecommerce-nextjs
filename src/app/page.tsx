@@ -1,8 +1,27 @@
 import Image from "next/image";
 import Link from "next/link";
+import { connectToDatabase } from "@/lib/mongodb";
+import { serializeMongoProduct } from "@/lib/serialize-product";
+import Product from "@/models/Product";
+import type { Product as ProductType } from "@/types/product";
 
-export default function Home() {
+export const revalidate = 60;
+
+async function getFeaturedProducts(): Promise<ProductType[]> {
+  try {
+    await connectToDatabase();
+    const docs = await Product.find().limit(3).lean();
+    return docs.map((doc) =>
+      serializeMongoProduct(doc as Record<string, unknown>)
+    );
+  } catch {
+    return [];
+  }
+}
+
+export default async function Home() {
   const storeName = process.env.NEXT_PUBLIC_STORE_NAME ?? "NovaMart";
+  const featured = await getFeaturedProducts();
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center gap-16 px-6 py-16 sm:px-10">
@@ -33,16 +52,16 @@ export default function Home() {
 
         <div className="flex flex-wrap gap-3 text-sm">
           <Link
-            href="/store"
+            href="/products"
             className="rounded-lg bg-slate-900 px-4 py-2 font-medium text-white hover:bg-slate-700"
           >
-            Visit Store
+            Browse Products
           </Link>
           <Link
-            href="/shop/electronics/mobile/android"
+            href="/categories"
             className="rounded-lg border border-slate-300 px-4 py-2 font-medium text-slate-700 hover:bg-slate-100"
           >
-            Browse Shop Categories
+            Categories
           </Link>
           <Link
             href="/terms"
@@ -59,42 +78,48 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Featured Products Preview Section */}
+      {/* Featured Products from MongoDB */}
       <section className="space-y-6">
         <div className="space-y-1">
           <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
             Featured Products
           </h2>
           <p className="text-sm text-slate-600">
-            A preview of upcoming collections arriving in our catalog.
+            Live items from your MongoDB catalog.
           </p>
         </div>
 
-        <div className="grid gap-6 sm:grid-cols-3">
-          <div className="rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
-            <div className="mb-4 h-32 rounded-lg bg-slate-100" />
-            <h3 className="font-semibold text-slate-900">Minimalist Pack</h3>
-            <p className="mt-1 text-sm text-slate-500">
-              Clean everyday carry built for daily commutes.
-            </p>
+        {featured.length === 0 ? (
+          <div className="rounded-xl bg-white p-6 text-sm text-slate-600 shadow-sm ring-1 ring-slate-200">
+            Visit{" "}
+            <Link href="/products" className="font-medium underline">
+              Products
+            </Link>{" "}
+            to view the MongoDB catalog.
           </div>
-
-          <div className="rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
-            <div className="mb-4 h-32 rounded-lg bg-slate-100" />
-            <h3 className="font-semibold text-slate-900">Ceramic Mug</h3>
-            <p className="mt-1 text-sm text-slate-500">
-              Hand-finished stoneware for your morning brew.
-            </p>
+        ) : (
+          <div className="grid gap-6 sm:grid-cols-3">
+            {featured.map((product) => (
+              <Link
+                key={product.id}
+                href={`/products/${product.id}`}
+                className="rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200 transition hover:ring-slate-400"
+              >
+                <Image
+                  src={product.images[0]}
+                  alt={product.name}
+                  width={240}
+                  height={160}
+                  className="mb-4 h-32 w-full rounded-lg object-cover"
+                />
+                <h3 className="font-semibold text-slate-900">{product.name}</h3>
+                <p className="mt-1 text-sm text-slate-500">
+                  {product.brand} &middot; ${product.price}
+                </p>
+              </Link>
+            ))}
           </div>
-
-          <div className="rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
-            <div className="mb-4 h-32 rounded-lg bg-slate-100" />
-            <h3 className="font-semibold text-slate-900">Desk Organizer</h3>
-            <p className="mt-1 text-sm text-slate-500">
-              Keep your workspace tidy with modular trays.
-            </p>
-          </div>
-        </div>
+        )}
       </section>
     </div>
   );

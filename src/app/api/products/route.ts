@@ -1,44 +1,9 @@
 import { revalidatePath } from "next/cache";
 import { checkAdminAccess } from "@/lib/auth";
 import { connectToDatabase } from "@/lib/mongodb";
+import { serializeMongoProduct } from "@/lib/serialize-product";
 import { productSchema } from "@/lib/validations/product.schema";
 import Product from "@/models/Product";
-
-function serializeProduct(doc: {
-  _id: unknown;
-  name: string;
-  description?: string;
-  price: number;
-  stock?: number;
-  category?: string;
-  imageUrl?: string;
-}) {
-  const id = String(doc._id);
-  const stock = doc.stock ?? 0;
-  const imageUrl = doc.imageUrl || "/images/product-phone.svg";
-
-  return {
-    id,
-    name: doc.name,
-    description: doc.description ?? "",
-    price: doc.price,
-    brand: "NovaMart",
-    category: doc.category || "general",
-    subCategory: "general",
-    rating: 4.5,
-    images: [imageUrl],
-    stock,
-    variants: [
-      {
-        id: `v-${id}-1`,
-        name: "Standard",
-        color: "Default",
-        price: doc.price,
-        stock,
-      },
-    ],
-  };
-}
 
 // GET /api/products
 export async function GET(request: Request) {
@@ -50,11 +15,18 @@ export async function GET(request: Request) {
 
     const filter =
       category && category !== "all"
-        ? { category: new RegExp(`^${category}$`, "i") }
+        ? {
+            $or: [
+              { category: new RegExp(`^${category}$`, "i") },
+              { type: new RegExp(`^${category}$`, "i") },
+            ],
+          }
         : {};
 
     const docs = await Product.find(filter).sort({ createdAt: -1 }).lean();
-    const products = docs.map((doc) => serializeProduct(doc));
+    const products = docs.map((doc) =>
+      serializeMongoProduct(doc as Record<string, unknown>)
+    );
 
     return Response.json(
       {
@@ -123,7 +95,11 @@ export async function POST(request: Request) {
     revalidatePath("/admin");
 
     return Response.json(
-      { product: serializeProduct(created) },
+      {
+        product: serializeMongoProduct(
+          created.toObject() as Record<string, unknown>
+        ),
+      },
       { status: 201 }
     );
   } catch (error) {

@@ -6,7 +6,7 @@ export default function ProductSidebar() {
       <div className="space-y-6">
         <div>
           <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Categories
+            Categories / Types
           </h2>
           <ul className="mt-2 space-y-1 text-sm">
             <li>
@@ -19,15 +19,15 @@ export default function ProductSidebar() {
             </li>
             <li>
               <Link
-                href="/products?category=electronics"
+                href="/products?category=phone"
                 className="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
               >
-                Electronics
+                Phones
               </Link>
             </li>
             <li>
               <Link
-                href="/products?category=accessories"
+                href="/products?category=accessory"
                 className="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
               >
                 Accessories
@@ -35,10 +35,26 @@ export default function ProductSidebar() {
             </li>
             <li>
               <Link
-                href="/products?category=audio"
+                href="/products?category=service"
                 className="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
               >
-                Audio
+                Service Plans
+              </Link>
+            </li>
+            <li>
+              <Link
+                href="/products?category=warranty"
+                className="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+              >
+                Warranty
+              </Link>
+            </li>
+            <li>
+              <Link
+                href="/products?category=tv"
+                className="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+              >
+                Cable TV
               </Link>
             </li>
           </ul>
@@ -46,25 +62,9 @@ export default function ProductSidebar() {
 
         <div>
           <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Subcategories &amp; Filters
+            Filters
           </h2>
           <ul className="mt-2 space-y-1 text-sm">
-            <li>
-              <Link
-                href="/products?category=electronics&subCategory=earphone"
-                className="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
-              >
-                Electronics / Earphone
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/products?category=electronics&subCategory=mobile"
-                className="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
-              >
-                Electronics / Mobile
-              </Link>
-            </li>
             <li>
               <Link
                 href="/products?sort=price"
@@ -75,10 +75,10 @@ export default function ProductSidebar() {
             </li>
             <li>
               <Link
-                href="/products?page=2"
+                href="/products?search=ACME"
                 className="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
               >
-                Page 2
+                Brand: ACME
               </Link>
             </li>
           </ul>
@@ -86,63 +86,23 @@ export default function ProductSidebar() {
 
         <div>
           <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Brands
+            Featured Items
           </h2>
           <ul className="mt-2 space-y-1 text-sm">
             <li>
               <Link
-                href="/products?search=NovaTech"
+                href="/products/ac3"
                 className="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
               >
-                NovaTech
+                AC3 Phone
               </Link>
             </li>
             <li>
               <Link
-                href="/products?search=Apex%20Gear"
+                href="/products/ac7"
                 className="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
               >
-                Apex Gear
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/products?search=ZenCraft"
-                className="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
-              >
-                ZenCraft
-              </Link>
-            </li>
-          </ul>
-        </div>
-
-        <div>
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Sample Products
-          </h2>
-          <ul className="mt-2 space-y-1 text-sm">
-            <li>
-              <Link
-                href="/products/1"
-                className="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
-              >
-                Product #1
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/products/25"
-                className="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
-              >
-                Product #25
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/products/100"
-                className="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
-              >
-                Product #100
+                AC7 Phone
               </Link>
             </li>
           </ul>

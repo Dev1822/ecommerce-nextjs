@@ -2,6 +2,10 @@ import mongoose, { Schema } from "mongoose";
 
 const productSchema = new Schema(
   {
+    _id: {
+      type: Schema.Types.Mixed,
+      default: () => new mongoose.Types.ObjectId(),
+    },
     name: {
       type: String,
       required: true,
@@ -11,21 +15,39 @@ const productSchema = new Schema(
       type: String,
       trim: true,
     },
+    brand: {
+      type: String,
+      trim: true,
+    },
+    type: {
+      type: Schema.Types.Mixed,
+    },
     price: {
       type: Number,
-      required: true,
       min: 0,
+    },
+    monthly_price: {
+      type: Number,
+      min: 0,
+    },
+    rating: {
+      type: Number,
+      min: 0,
+    },
+    warranty_years: {
+      type: Number,
+    },
+    available: {
+      type: Boolean,
     },
     stock: {
       type: Number,
-      required: true,
       default: 0,
       min: 0,
     },
     category: {
       type: String,
       trim: true,
-      default: "general",
     },
     imageUrl: {
       type: String,
@@ -35,6 +57,7 @@ const productSchema = new Schema(
   },
   {
     timestamps: true,
+    strict: false,
   }
 );
 

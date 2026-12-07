@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { checkAdminAccess } from "@/lib/auth";
 import { connectToDatabase } from "@/lib/mongodb";
+import { serializeMongoProduct } from "@/lib/serialize-product";
 import Product from "@/models/Product";
 
 export const dynamic = "force-dynamic";
@@ -82,25 +83,30 @@ export default async function AdminPage() {
               </tr>
             ) : (
               docs.map((doc) => {
-                const id = String(doc._id);
+                const product = serializeMongoProduct(
+                  doc as Record<string, unknown>
+                );
                 return (
-                  <tr key={id} className="hover:bg-slate-50">
+                  <tr key={product.id} className="hover:bg-slate-50">
                     <td className="px-4 py-3 font-mono text-xs text-slate-500">
-                      {id}
+                      {product.id}
                     </td>
                     <td className="px-4 py-3 font-medium text-slate-900">
-                      <Link href={`/products/${id}`} className="hover:underline">
-                        {doc.name}
+                      <Link
+                        href={`/products/${product.id}`}
+                        className="hover:underline"
+                      >
+                        {product.name}
                       </Link>
                     </td>
                     <td className="px-4 py-3 text-slate-600">
-                      {doc.category || "general"}
+                      {product.category}
                     </td>
                     <td className="px-4 py-3 font-medium text-slate-900">
-                      ${doc.price}
+                      ${product.price}
                     </td>
                     <td className="px-4 py-3 text-slate-600">
-                      {doc.stock ?? 0}
+                      {product.stock}
                     </td>
                   </tr>
                 );

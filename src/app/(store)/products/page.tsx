@@ -3,8 +3,8 @@ import Link from "next/link";
 import ProductCatalogClient from "@/components/ProductCatalogClient";
 import { connectToDatabase } from "@/lib/mongodb";
 import { getRenderedTimestamp } from "@/lib/products";
+import { serializeMongoProduct } from "@/lib/serialize-product";
 import Product from "@/models/Product";
-import type { Product as ProductType } from "@/types/product";
 
 export const revalidate = 60;
 
@@ -12,33 +12,9 @@ export default async function ProductsPage() {
   await connectToDatabase();
   const docs = await Product.find().sort({ createdAt: -1 }).lean();
 
-  const products: ProductType[] = docs.map((doc) => {
-    const id = String(doc._id);
-    const stock = doc.stock ?? 0;
-    const imageUrl = doc.imageUrl || "/images/product-phone.svg";
-
-    return {
-      id,
-      name: doc.name,
-      description: doc.description ?? "",
-      price: doc.price,
-      brand: "NovaMart",
-      category: doc.category || "general",
-      subCategory: "general",
-      rating: 4.5,
-      images: [imageUrl],
-      stock,
-      variants: [
-        {
-          id: `v-${id}-1`,
-          name: "Standard",
-          color: "Default",
-          price: doc.price,
-          stock,
-        },
-      ],
-    };
-  });
+  const products = docs.map((doc) =>
+    serializeMongoProduct(doc as Record<string, unknown>)
+  );
 
   const pagination = {
     page: 1,

@@ -3,15 +3,12 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { checkAdminAccess, isAdminAuthorized } from "@/lib/auth";
+import { checkAdminAccess } from "@/lib/auth";
 import { connectToDatabase } from "@/lib/mongodb";
-import {
-  createProductInApi,
-  deleteProductInApi,
-  updateProductInApi,
-} from "@/lib/products";
-import { productSchema } from "@/lib/schemas/product";
+import { buildProductIdQuery } from "@/lib/serialize-product";
+import { productSchema } from "@/lib/validations/product.schema";
 import Order from "@/models/Order";
+import Product from "@/models/Product";
 
 export type ProductFormFieldValues = {
   name: string;
@@ -66,11 +63,11 @@ export async function createProductAction(
 ): Promise<ProductActionState> {
   const values = extractFormValues(formData);
 
-  const authorized = await isAdminAuthorized();
-  if (!authorized) {
+  const access = await checkAdminAccess();
+  if (!access.authorized) {
     return {
       success: false,
-      message: "Unauthorized: Admin access is required to create products.",
+      message: access.error,
       values,
     };
   }
@@ -94,7 +91,15 @@ export async function createProductAction(
   }
 
   try {
-    await createProductInApi(result.data);
+    await connectToDatabase();
+    await Product.create({
+      name: result.data.name,
+      description: result.data.description,
+      price: result.data.price,
+      category: result.data.category,
+      stock: result.data.stock,
+      imageUrl: result.data.imageUrl,
+    });
   } catch {
     return {
       success: false,
@@ -120,11 +125,11 @@ export async function updateProductAction(
 ): Promise<ProductActionState> {
   const values = extractFormValues(formData);
 
-  const authorized = await isAdminAuthorized();
-  if (!authorized) {
+  const access = await checkAdminAccess();
+  if (!access.authorized) {
     return {
       success: false,
-      message: "Unauthorized: Admin access is required to update products.",
+      message: access.error,
       values,
     };
   }
@@ -149,7 +154,19 @@ export async function updateProductAction(
 
   let updated = null;
   try {
-    updated = await updateProductInApi(id, result.data);
+    await connectToDatabase();
+    updated = await Product.findOneAndUpdate(
+      buildProductIdQuery(id),
+      {
+        name: result.data.name,
+        description: result.data.description,
+        price: result.data.price,
+        category: result.data.category,
+        stock: result.data.stock,
+        imageUrl: result.data.imageUrl,
+      },
+      { new: true }
+    ).lean();
   } catch {
     return {
       success: false,
@@ -179,16 +196,19 @@ export async function deleteProductAction(
   id: string,
   _prevState: DeleteActionState
 ): Promise<DeleteActionState> {
-  const authorized = await isAdminAuthorized();
-  if (!authorized) {
+  void _prevState;
+
+  const access = await checkAdminAccess();
+  if (!access.authorized) {
     return {
-      error: "Unauthorized: Admin access is required to delete products.",
+      error: access.error,
     };
   }
 
-  let deleted = false;
+  let deleted = null;
   try {
-    deleted = await deleteProductInApi(id);
+    await connectToDatabase();
+    deleted = await Product.findOneAndDelete(buildProductIdQuery(id));
   } catch {
     return {
       error: "Unable to delete the product right now. Please try again.",

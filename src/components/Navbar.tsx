@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOutAction } from "@/app/login/actions";
 import type { SessionUser } from "@/lib/auth";
+import { useCartStore } from "@/lib/stores/cart.store";
+import { useWishlistStore } from "@/lib/stores/wishlist.store";
 
 const publicNavItems = [
   { href: "/", label: "Home" },
@@ -14,8 +16,17 @@ const publicNavItems = [
 
 export default function Navbar({ user }: { user: SessionUser | null }) {
   const pathname = usePathname();
+  const cartCount = useCartStore((state) =>
+    state.items.reduce((sum, item) => sum + item.quantity, 0)
+  );
+  const wishlistCount = useWishlistStore((state) => state.productIds.length);
 
-  const items = [...publicNavItems];
+  const items = [
+    ...publicNavItems,
+    { href: "/wishlist", label: `Wishlist (${wishlistCount})` },
+    { href: "/cart", label: `Cart (${cartCount})` },
+  ];
+
   if (user) {
     items.push({ href: "/dashboard", label: "Dashboard" });
     if (user.role === "ADMIN") {
