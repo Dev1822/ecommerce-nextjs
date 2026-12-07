@@ -2,17 +2,26 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { signOutAction } from "@/app/login/actions";
+import type { SessionUser } from "@/lib/auth";
 
-const navItems = [
+const publicNavItems = [
   { href: "/", label: "Home" },
   { href: "/products", label: "Products" },
   { href: "/categories", label: "Categories" },
   { href: "/contact", label: "Contact" },
-  { href: "/admin", label: "Admin" },
 ];
 
-export default function Navbar() {
+export default function Navbar({ user }: { user: SessionUser | null }) {
   const pathname = usePathname();
+
+  const items = [...publicNavItems];
+  if (user) {
+    items.push({ href: "/dashboard", label: "Dashboard" });
+    if (user.role === "ADMIN") {
+      items.push({ href: "/admin", label: "Admin" });
+    }
+  }
 
   return (
     <header className="border-b border-slate-200 bg-white">
@@ -25,7 +34,7 @@ export default function Navbar() {
         </Link>
 
         <nav className="flex flex-wrap items-center gap-2">
-          {navItems.map((item) => {
+          {items.map((item) => {
             const isActive =
               item.href === "/"
                 ? pathname === "/"
@@ -45,6 +54,28 @@ export default function Navbar() {
               </Link>
             );
           })}
+
+          {user ? (
+            <form action={signOutAction}>
+              <button
+                type="submit"
+                className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
+              >
+                Sign Out
+              </button>
+            </form>
+          ) : (
+            <Link
+              href="/login"
+              className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+                pathname === "/login"
+                  ? "bg-slate-900 text-white"
+                  : "border border-slate-300 text-slate-700 hover:bg-slate-100"
+              }`}
+            >
+              Sign In
+            </Link>
+          )}
         </nav>
       </div>
     </header>

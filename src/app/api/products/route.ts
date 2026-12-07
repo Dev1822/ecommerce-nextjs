@@ -1,4 +1,5 @@
 import { revalidatePath } from "next/cache";
+import { checkAdminAccess } from "@/lib/auth";
 import { connectToDatabase } from "@/lib/mongodb";
 import { productSchema } from "@/lib/validations/product.schema";
 import Product from "@/models/Product";
@@ -81,6 +82,11 @@ export async function GET(request: Request) {
 // POST /api/products
 export async function POST(request: Request) {
   try {
+    const access = await checkAdminAccess();
+    if (!access.authorized) {
+      return Response.json({ error: access.error }, { status: access.status });
+    }
+
     let body: unknown;
     try {
       body = await request.json();

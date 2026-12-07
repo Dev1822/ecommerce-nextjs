@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { checkAdminAccess } from "@/lib/auth";
 import { connectToDatabase } from "@/lib/mongodb";
 import { productSchema } from "@/lib/validations/product.schema";
 import Product from "@/models/Product";
@@ -33,6 +34,15 @@ export async function createProductAction(
     stock: String(formData.get("stock") ?? "0"),
     imageUrl: String(formData.get("imageUrl") ?? "/images/product-phone.svg"),
   };
+
+  const access = await checkAdminAccess();
+  if (!access.authorized) {
+    return {
+      success: false,
+      message: access.error,
+      values,
+    };
+  }
 
   const parsedPrice =
     values.price.trim() === "" ? Number.NaN : Number(values.price);

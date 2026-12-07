@@ -38,7 +38,7 @@ export async function GET(_request: Request, context: RouteContext) {
 // PUT /api/products/:id
 export async function PUT(request: Request, context: RouteContext) {
   try {
-    const access = await checkAdminAccess(request);
+    const access = await checkAdminAccess();
     if (!access.authorized) {
       return Response.json({ error: access.error }, { status: access.status });
     }
@@ -90,7 +90,7 @@ export async function PUT(request: Request, context: RouteContext) {
 // PATCH /api/products/:id
 export async function PATCH(request: Request, context: RouteContext) {
   try {
-    const access = await checkAdminAccess(request);
+    const access = await checkAdminAccess();
     if (!access.authorized) {
       return Response.json({ error: access.error }, { status: access.status });
     }
@@ -142,7 +142,7 @@ export async function PATCH(request: Request, context: RouteContext) {
 // DELETE /api/products/:id
 export async function DELETE(request: Request, context: RouteContext) {
   try {
-    const access = await checkAdminAccess(request);
+    const access = await checkAdminAccess();
     if (!access.authorized) {
       return Response.json({ error: access.error }, { status: access.status });
     }

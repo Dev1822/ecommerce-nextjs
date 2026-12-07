@@ -1,14 +1,19 @@
 import Link from "next/link";
-import { isAdminAuthorized } from "@/lib/auth";
+import { redirect } from "next/navigation";
+import { checkAdminAccess } from "@/lib/auth";
 import { connectToDatabase } from "@/lib/mongodb";
 import Product from "@/models/Product";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
-  const authorized = await isAdminAuthorized();
+  const access = await checkAdminAccess();
 
-  if (!authorized) {
+  if (!access.authorized && access.status === 401) {
+    redirect("/login");
+  }
+
+  if (!access.authorized) {
     return (
       <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 px-6 py-12">
         <div
@@ -16,9 +21,7 @@ export default async function AdminPage() {
           className="rounded-xl bg-white p-8 shadow-sm ring-1 ring-red-200"
         >
           <h1 className="text-2xl font-bold text-red-700">Access Denied</h1>
-          <p className="mt-2 text-sm text-slate-600">
-            Admin authorization is required to manage products.
-          </p>
+          <p className="mt-2 text-sm text-slate-600">{access.error}</p>
         </div>
       </div>
     );
@@ -39,12 +42,20 @@ export default async function AdminPage() {
           </p>
         </div>
 
-        <Link
-          href="/admin/products/new"
-          className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-slate-700"
-        >
-          + Add Product
-        </Link>
+        <div className="flex flex-wrap gap-3">
+          <Link
+            href="/admin/orders"
+            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
+          >
+            Manage Orders
+          </Link>
+          <Link
+            href="/admin/products/new"
+            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-slate-700"
+          >
+            + Add Product
+          </Link>
+        </div>
       </div>
 
       <div className="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200">

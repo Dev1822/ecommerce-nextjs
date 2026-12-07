@@ -1,12 +1,22 @@
-export default function LoginPage() {
+import { redirect } from "next/navigation";
+import { auth } from "@/auth";
+import LoginForm from "@/components/auth/LoginForm";
+
+type Props = {
+  searchParams: Promise<{ registered?: string }>;
+};
+
+export default async function LoginPage({ searchParams }: Props) {
+  const session = await auth();
+  if (session?.user) {
+    redirect("/dashboard");
+  }
+
+  const { registered } = await searchParams;
+
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-6 py-12">
-      <div className="rounded-xl bg-white p-8 shadow-sm ring-1 ring-slate-200">
-        <h1 className="text-3xl font-bold tracking-tight">Login</h1>
-        <p className="mt-2 text-slate-600">
-          Please sign in to access the store dashboard.
-        </p>
-      </div>
+    <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-6 py-12">
+      <LoginForm registered={registered === "1"} />
     </div>
   );
 }

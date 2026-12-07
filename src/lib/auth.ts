@@ -1,66 +1,45 @@
-import { cookies } from "next/headers";
+import { auth } from "@/auth";
+import type { UserRole } from "@/models/User";
+
+export type SessionUser = {
+  id: string;
+  name?: string | null;
+  email?: string | null;
+  role: UserRole;
+};
 
 export type AccessCheckResult =
-  | { authorized: true }
+  | { authorized: true; user: SessionUser }
   | { authorized: false; status: 401 | 403; error: string };
 
-/**
- * Placeholder access-control check for course assignments (not production auth).
- * Rejects requests marked as unauthenticated or non-admin via cookies, headers,
- * or environment configuration without treating any arbitrary Authorization header as valid.
- */
-export async function checkAdminAccess(
-  request?: Request
-): Promise<AccessCheckResult> {
-  if (request) {
-    const authHeader = request.headers.get("authorization");
-    if (authHeader !== null) {
-      if (authHeader.trim() === "" || authHeader === "Bearer invalid") {
-        return {
-          authorized: false,
-          status: 401,
-          error: "Unauthorized: Invalid credentials.",
-        };
-      }
-      if (authHeader === "Bearer guest") {
-        return {
-          authorized: false,
-          status: 403,
-          error: "Forbidden: Admin access is required.",
-        };
-      }
-    }
-
-    const roleHeader = request.headers.get("x-user-role");
-    if (roleHeader === "guest" || roleHeader === "customer") {
-      return {
-        authorized: false,
-        status: 403,
-        error: "Forbidden: Admin access is required.",
-      };
-    }
+export async function getAuthenticatedUser(): Promise<SessionUser | null> {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return null;
   }
+  return session.user;
+}
 
-  const cookieStore = await cookies();
-  const roleCookie = cookieStore.get("user_role")?.value;
+export async function checkAdminAccess(): Promise<AccessCheckResult> {
+  const user = await getAuthenticatedUser();
 
-  if (roleCookie === "guest" || roleCookie === "customer") {
+  if (!user) {
     return {
       authorized: false,
-      status: 403,
-      error: "Forbidden: Admin access is required.",
+      status: 401,
+      error: "Unauthorized: Authentication is required.",
     };
   }
 
-  if (process.env.DEMO_ADMIN_ROLE === "guest") {
+  if (user.role !== "ADMIN") {
     return {
       authorized: false,
       status: 403,
-      error: "Forbidden: Admin access is required.",
+      error: "Forbidden: Admin role is required.",
     };
   }
 
-  return { authorized: true };
+  return { authorized: true, user };
 }
 
 export async function isAdminAuthorized(): Promise<boolean> {

@@ -2,13 +2,16 @@
 
 import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
-import { isAdminAuthorized } from "@/lib/auth";
+import { z } from "zod";
+import { checkAdminAccess, isAdminAuthorized } from "@/lib/auth";
+import { connectToDatabase } from "@/lib/mongodb";
 import {
   createProductInApi,
   deleteProductInApi,
   updateProductInApi,
 } from "@/lib/products";
 import { productSchema } from "@/lib/schemas/product";
+import Order from "@/models/Order";
 
 export type ProductFormFieldValues = {
   name: string;
@@ -205,4 +208,33 @@ export async function deleteProductAction(
   revalidatePath("/admin");
 
   redirect("/admin");
+}
+
+const orderStatusSchema = z.enum([
+  "pending",
+  "processing",
+  "shipped",
+  "delivered",
+  "cancelled",
+]);
+
+export async function updateOrderStatusAction(formData: FormData) {
+  const access = await checkAdminAccess();
+  if (!access.authorized) {
+    return;
+  }
+
+  const orderId = String(formData.get("orderId") ?? "");
+  const status = formData.get("status");
+  const parsed = orderStatusSchema.safeParse(status);
+
+  if (!orderId || !parsed.success) {
+    return;
+  }
+
+  await connectToDatabase();
+  await Order.findByIdAndUpdate(orderId, { status: parsed.data });
+
+  revalidatePath("/admin/orders");
+  revalidatePath("/dashboard/orders");
 }
