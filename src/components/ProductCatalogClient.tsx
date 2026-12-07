@@ -1,0 +1,165 @@
+"use client";
+
+import { useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import type { PaginationInfo, Product } from "@/types/product";
+
+type Props = {
+  initialProducts: Product[];
+  pagination: PaginationInfo;
+};
+
+export default function ProductCatalogClient({
+  initialProducts,
+  pagination,
+}: Props) {
+  const searchParams = useSearchParams();
+  const initialCategory = searchParams.get("category") ?? "all";
+  const initialSearch = searchParams.get("search") ?? "";
+  const initialSort = searchParams.get("sort") ?? "default";
+
+  const [search, setSearch] = useState(initialSearch);
+  const [category, setCategory] = useState(initialCategory);
+  const [sort, setSort] = useState(initialSort);
+
+  const categories = Array.from(
+    new Set(initialProducts.map((product) => product.category))
+  );
+
+  const query = search.trim().toLowerCase();
+  let filtered = initialProducts.filter((product) => {
+    const matchesCategory =
+      category === "all" ||
+      product.category.toLowerCase() === category.toLowerCase();
+    const matchesQuery =
+      !query ||
+      product.name.toLowerCase().includes(query) ||
+      product.brand.toLowerCase().includes(query) ||
+      product.subCategory.toLowerCase().includes(query) ||
+      product.description.toLowerCase().includes(query);
+    return matchesCategory && matchesQuery;
+  });
+
+  if (sort === "price") {
+    filtered = [...filtered].sort((a, b) => a.price - b.price);
+  }
+
+  return (
+    <div className="space-y-6">
+      <section className="rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold">
+            Filter &amp; Search Products (Client-Side)
+          </h2>
+          <span className="text-xs text-slate-500">
+            Showing {filtered.length} of {initialProducts.length} loaded items (
+            {pagination.totalItems} total in API)
+          </span>
+        </div>
+
+        <div className="mt-4 grid gap-4 sm:grid-cols-3">
+          <div>
+            <label
+              htmlFor="product-search"
+              className="block text-xs font-medium uppercase text-slate-500"
+            >
+              Search
+            </label>
+            <input
+              id="product-search"
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search name, brand..."
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="product-category"
+              className="block text-xs font-medium uppercase text-slate-500"
+            >
+              Category
+            </label>
+            <select
+              id="product-category"
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+            >
+              <option value="all">All Categories</option>
+              {categories.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label
+              htmlFor="product-sort"
+              className="block text-xs font-medium uppercase text-slate-500"
+            >
+              Sort
+            </label>
+            <select
+              id="product-sort"
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+            >
+              <option value="default">Default Order</option>
+              <option value="price">Price: Low to High</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      {filtered.length === 0 ? (
+        <p className="rounded-xl bg-white p-6 text-sm text-slate-600 shadow-sm ring-1 ring-slate-200">
+          No loaded products matched your client-side filters.
+        </p>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-3">
+          {filtered.map((product) => (
+            <Link
+              key={product.id}
+              href={`/products/${product.id}`}
+              className="flex flex-col rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200 transition hover:ring-slate-400"
+            >
+              <Image
+                src={product.images[0]}
+                alt={product.name}
+                width={240}
+                height={180}
+                className="mb-4 h-36 w-full rounded-lg object-cover"
+              />
+              <span className="text-xs font-medium text-slate-500">
+                {product.brand} &middot; {product.category} /{" "}
+                {product.subCategory}
+              </span>
+              <h3 className="mt-1 font-semibold text-slate-900">
+                {product.name}
+              </h3>
+              <p className="mt-1 line-clamp-2 text-sm text-slate-500">
+                {product.description}
+              </p>
+              <div className="mt-auto flex items-center justify-between pt-4 text-sm">
+                <span className="font-bold text-slate-900">
+                  ${product.price}
+                </span>
+                <span className="text-slate-500">
+                  ★ {product.rating} &middot; {product.stock} in stock
+                </span>
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

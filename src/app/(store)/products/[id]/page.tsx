@@ -7,7 +7,17 @@ import BackButton from "@/components/BackButton";
 import InteractivePanel from "@/components/InteractivePanel";
 import QuantitySelector from "@/components/QuantitySelector";
 import VariantSelector from "@/components/VariantSelector";
-import { fetchProductById, fetchProducts } from "@/lib/products";
+import {
+  fetchProductById,
+  fetchProducts,
+  getRenderedTimestamp,
+} from "@/lib/products";
+
+export const revalidate = 60;
+
+export async function generateStaticParams() {
+  return [{ id: "1" }, { id: "25" }, { id: "100" }];
+}
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -54,6 +64,8 @@ export default async function ProductDetailsPage({ params }: Props) {
     notFound();
   }
 
+  const renderedAt = getRenderedTimestamp();
+
   return (
     <div className="flex flex-col gap-8">
       <div className="rounded-xl bg-white p-8 shadow-sm ring-1 ring-slate-200">
@@ -83,6 +95,9 @@ export default async function ProductDetailsPage({ params }: Props) {
               </h1>
               <p className="text-sm text-slate-500">
                 Product ID: {product.id} &middot; Rating: ★ {product.rating}
+              </p>
+              <p className="font-mono text-xs text-slate-400">
+                Rendered at: {renderedAt}
               </p>
             </div>
 

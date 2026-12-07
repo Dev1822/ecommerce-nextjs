@@ -29,6 +29,9 @@ export default function Footer() {
           <Link href="/terms" className="hover:text-slate-900">
             Terms
           </Link>
+          <Link href="/account" className="hover:text-slate-900">
+            Account
+          </Link>
         </nav>
       </div>
     </footer>
