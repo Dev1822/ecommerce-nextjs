@@ -1,7 +1,7 @@
 import Link from "next/link";
-import DeleteProductForm from "@/components/admin/DeleteProductForm";
 import { isAdminAuthorized } from "@/lib/auth";
-import { fetchProducts } from "@/lib/products";
+import { connectToDatabase } from "@/lib/mongodb";
+import Product from "@/models/Product";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +24,8 @@ export default async function AdminPage() {
     );
   }
 
-  const { products, pagination } = await fetchProducts({ limit: "20" });
+  await connectToDatabase();
+  const docs = await Product.find().sort({ createdAt: -1 }).lean();
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-6 py-12">
@@ -34,7 +35,7 @@ export default async function AdminPage() {
             Admin — Product Management
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Showing {products.length} of {pagination.totalItems} products.
+            Showing {docs.length} products stored in MongoDB.
           </p>
         </div>
 
@@ -55,44 +56,45 @@ export default async function AdminPage() {
               <th className="px-4 py-3">Category</th>
               <th className="px-4 py-3">Price</th>
               <th className="px-4 py-3">Stock</th>
-              <th className="px-4 py-3 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200">
-            {products.map((product) => (
-              <tr key={product.id} className="hover:bg-slate-50">
-                <td className="px-4 py-3 font-mono text-xs text-slate-500">
-                  {product.id}
-                </td>
-                <td className="px-4 py-3 font-medium text-slate-900">
-                  <Link
-                    href={`/products/${product.id}`}
-                    className="hover:underline"
-                  >
-                    {product.name}
-                  </Link>
-                </td>
-                <td className="px-4 py-3 text-slate-600">{product.category}</td>
-                <td className="px-4 py-3 font-medium text-slate-900">
-                  ${product.price}
-                </td>
-                <td className="px-4 py-3 text-slate-600">{product.stock}</td>
-                <td className="px-4 py-3 text-right">
-                  <div className="inline-flex items-center gap-2">
-                    <Link
-                      href={`/admin/products/${product.id}/edit`}
-                      className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100"
-                    >
-                      Edit
-                    </Link>
-                    <DeleteProductForm
-                      productId={product.id}
-                      productName={product.name}
-                    />
-                  </div>
+            {docs.length === 0 ? (
+              <tr>
+                <td
+                  colSpan={5}
+                  className="px-4 py-6 text-center text-slate-500"
+                >
+                  No products in MongoDB yet. Click &quot;+ Add Product&quot; to
+                  create one.
                 </td>
               </tr>
-            ))}
+            ) : (
+              docs.map((doc) => {
+                const id = String(doc._id);
+                return (
+                  <tr key={id} className="hover:bg-slate-50">
+                    <td className="px-4 py-3 font-mono text-xs text-slate-500">
+                      {id}
+                    </td>
+                    <td className="px-4 py-3 font-medium text-slate-900">
+                      <Link href={`/products/${id}`} className="hover:underline">
+                        {doc.name}
+                      </Link>
+                    </td>
+                    <td className="px-4 py-3 text-slate-600">
+                      {doc.category || "general"}
+                    </td>
+                    <td className="px-4 py-3 font-medium text-slate-900">
+                      ${doc.price}
+                    </td>
+                    <td className="px-4 py-3 text-slate-600">
+                      {doc.stock ?? 0}
+                    </td>
+                  </tr>
+                );
+              })
+            )}
           </tbody>
         </table>
       </div>

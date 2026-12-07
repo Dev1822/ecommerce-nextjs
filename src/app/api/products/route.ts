@@ -1,32 +1,74 @@
-import { revalidatePath, revalidateTag } from "next/cache";
-import { checkAdminAccess } from "@/lib/auth";
-import {
-  createProductService,
-  listProducts,
-} from "@/lib/services/product.service";
+import { revalidatePath } from "next/cache";
+import { connectToDatabase } from "@/lib/mongodb";
 import { productSchema } from "@/lib/validations/product.schema";
+import Product from "@/models/Product";
 
-// GET /api/products?category=electronics&subCategory=earphone&search=...&sort=price&page=1
+function serializeProduct(doc: {
+  _id: unknown;
+  name: string;
+  description?: string;
+  price: number;
+  stock?: number;
+  category?: string;
+  imageUrl?: string;
+}) {
+  const id = String(doc._id);
+  const stock = doc.stock ?? 0;
+  const imageUrl = doc.imageUrl || "/images/product-phone.svg";
+
+  return {
+    id,
+    name: doc.name,
+    description: doc.description ?? "",
+    price: doc.price,
+    brand: "NovaMart",
+    category: doc.category || "general",
+    subCategory: "general",
+    rating: 4.5,
+    images: [imageUrl],
+    stock,
+    variants: [
+      {
+        id: `v-${id}-1`,
+        name: "Standard",
+        color: "Default",
+        price: doc.price,
+        stock,
+      },
+    ],
+  };
+}
+
+// GET /api/products
 export async function GET(request: Request) {
   try {
+    await connectToDatabase();
+
     const { searchParams } = new URL(request.url);
-    const category = searchParams.get("category") ?? undefined;
-    const subCategory = searchParams.get("subCategory") ?? undefined;
-    const search = searchParams.get("search") ?? undefined;
-    const sort = searchParams.get("sort") ?? undefined;
-    const page = searchParams.get("page") ?? undefined;
-    const limit = searchParams.get("limit") ?? undefined;
+    const category = searchParams.get("category");
 
-    const result = await listProducts({
-      category,
-      subCategory,
-      search,
-      sort,
-      page,
-      limit,
-    });
+    const filter =
+      category && category !== "all"
+        ? { category: new RegExp(`^${category}$`, "i") }
+        : {};
 
-    return Response.json(result, { status: 200 });
+    const docs = await Product.find(filter).sort({ createdAt: -1 }).lean();
+    const products = docs.map((doc) => serializeProduct(doc));
+
+    return Response.json(
+      {
+        products,
+        pagination: {
+          page: 1,
+          limit: products.length || 24,
+          totalItems: products.length,
+          totalPages: 1,
+          hasNextPage: false,
+          hasPrevPage: false,
+        },
+      },
+      { status: 200 }
+    );
   } catch (error) {
     console.error("GET /api/products error:", error);
     return Response.json(
@@ -39,11 +81,6 @@ export async function GET(request: Request) {
 // POST /api/products
 export async function POST(request: Request) {
   try {
-    const access = await checkAdminAccess(request);
-    if (!access.authorized) {
-      return Response.json({ error: access.error }, { status: access.status });
-    }
-
     let body: unknown;
     try {
       body = await request.json();
@@ -65,13 +102,24 @@ export async function POST(request: Request) {
       );
     }
 
-    const created = await createProductService(result.data);
+    await connectToDatabase();
 
-    revalidateTag("products", "max");
+    const created = await Product.create({
+      name: result.data.name,
+      description: result.data.description,
+      price: result.data.price,
+      stock: result.data.stock,
+      category: result.data.category,
+      imageUrl: result.data.imageUrl,
+    });
+
     revalidatePath("/products");
     revalidatePath("/admin");
 
-    return Response.json(created, { status: 201 });
+    return Response.json(
+      { product: serializeProduct(created) },
+      { status: 201 }
+    );
   } catch (error) {
     console.error("POST /api/products error:", error);
     return Response.json(
