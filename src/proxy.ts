@@ -20,14 +20,27 @@ const matches = (pathname: string, routes: string[]) =>
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  const isHttps =
+    request.nextUrl.protocol === "https:" ||
+    request.headers.get("x-forwarded-proto") === "https";
+
   const token = await getToken({
     req: request,
     secret: process.env.AUTH_SECRET,
+    secureCookie: isHttps,
   });
   const isLoggedIn = Boolean(token);
+  const isAdmin = token?.role === "ADMIN";
+
+  // Admin users can only view /admin routes
+  if (isAdmin && !pathname.startsWith("/admin")) {
+    return NextResponse.redirect(new URL("/admin", request.url));
+  }
 
   if (isLoggedIn && matches(pathname, authRoutes)) {
-    return NextResponse.redirect(new URL("/dashboard", request.url));
+    return NextResponse.redirect(
+      new URL(isAdmin ? "/admin" : "/dashboard", request.url)
+    );
   }
 
   if (!isLoggedIn && matches(pathname, protectedRoutes)) {
@@ -41,13 +54,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/dashboard/:path*",
-    "/admin/:path*",
-    "/checkout/:path*",
-    "/orders/:path*",
-    "/wishlist/:path*",
-    "/account/:path*",
-    "/login",
-    "/register",
+    "/((?!api|_next/static|_next/image|images|favicon.ico).*)",
   ],
 };

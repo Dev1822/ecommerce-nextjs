@@ -9,7 +9,7 @@ type Props = {
 export default async function LoginPage({ searchParams }: Props) {
   const session = await auth();
   if (session?.user) {
-    redirect("/dashboard");
+    redirect(session.user.role === "ADMIN" ? "/admin" : "/dashboard");
   }
 
   const { registered } = await searchParams;

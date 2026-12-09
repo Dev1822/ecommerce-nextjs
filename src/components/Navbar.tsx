@@ -15,6 +15,14 @@ const publicNavItems = [
   { href: "/contact", label: "Contact" },
 ];
 
+const adminNavItems = [
+  { href: "/admin", label: "Dashboard" },
+  { href: "/admin/products", label: "Products" },
+  { href: "/admin/orders", label: "Orders" },
+  { href: "/admin/users", label: "Users" },
+  { href: "/admin/reviews", label: "Reviews" },
+];
+
 export default function Navbar({ user }: { user: SessionUser | null }) {
   const pathname = usePathname();
   const hasHydrated = useCartStore((state) => state.hasHydrated);
@@ -23,28 +31,30 @@ export default function Navbar({ user }: { user: SessionUser | null }) {
   );
   const wishlistCount = useWishlistStore((state) => state.productIds.length);
 
-  const items = [
-    ...publicNavItems,
-    {
-      href: "/cart",
-      label: hasHydrated ? `Cart (${cartCount})` : "Cart",
-    },
-  ];
+  const isAdmin = user?.role === "ADMIN";
 
-  if (user) {
-    items.push({ href: "/orders", label: "My Orders" });
-    items.push({ href: "/wishlist", label: `Wishlist (${wishlistCount})` });
-    items.push({ href: "/dashboard", label: "Account" });
-    if (user.role === "ADMIN") {
-      items.push({ href: "/admin", label: "Admin Panel" });
-    }
-  }
+  const items = isAdmin
+    ? adminNavItems
+    : [
+        ...publicNavItems,
+        {
+          href: "/cart",
+          label: hasHydrated ? `Cart (${cartCount})` : "Cart",
+        },
+        ...(user
+          ? [
+              { href: "/orders", label: "My Orders" },
+              { href: "/wishlist", label: `Wishlist (${wishlistCount})` },
+              { href: "/dashboard", label: "Account" },
+            ]
+          : []),
+      ];
 
   return (
     <header className="border-b border-slate-200 bg-white">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-4">
         <Link
-          href="/"
+          href={isAdmin ? "/admin" : "/"}
           className="text-lg font-bold tracking-tight text-slate-900"
         >
           {process.env.NEXT_PUBLIC_STORE_NAME ?? "NovaMart"}
@@ -53,8 +63,8 @@ export default function Navbar({ user }: { user: SessionUser | null }) {
         <nav className="flex flex-wrap items-center gap-2">
           {items.map((item) => {
             const isActive =
-              item.href === "/"
-                ? pathname === "/"
+              item.href === "/" || item.href === "/admin"
+                ? pathname === item.href
                 : pathname.startsWith(item.href);
 
             return (

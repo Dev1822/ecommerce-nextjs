@@ -14,6 +14,10 @@ export default async function DashboardLayout({
     redirect("/login");
   }
 
+  if (session.user.role === "ADMIN") {
+    redirect("/admin");
+  }
+
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-6 py-10 md:flex-row md:items-start">
       <aside className="w-full shrink-0 rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200 md:w-64">
@@ -40,14 +44,6 @@ export default async function DashboardLayout({
           >
             My Orders
           </Link>
-          {session.user.role === "ADMIN" && (
-            <Link
-              href="/admin"
-              className="block rounded-md px-2.5 py-1.5 font-medium text-slate-900 hover:bg-slate-100"
-            >
-              Admin Panel
-            </Link>
-          )}
         </nav>
 
         <form action={signOutAction} className="mt-6 border-t border-slate-200 pt-4">

@@ -23,6 +23,7 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const session = await auth();
+  const isAdmin = session?.user?.role === "ADMIN";
 
   return (
     <html
@@ -30,10 +31,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-slate-50 text-slate-900">
-        <CartSyncManager isAuthenticated={Boolean(session?.user)} />
+        {!isAdmin && <CartSyncManager isAuthenticated={Boolean(session?.user)} />}
         <Navbar user={session?.user ?? null} />
         <main className="flex flex-1 flex-col">{children}</main>
-        <Footer />
+        <Footer isAdmin={isAdmin} />
       </body>
     </html>
   );

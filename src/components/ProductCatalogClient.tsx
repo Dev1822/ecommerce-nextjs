@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import AddToCartButton from "@/components/AddToCartButton";
 import WishlistButton from "@/components/WishlistButton";
 import type { PaginationInfo, Product, ProductsResponse } from "@/types/product";
@@ -17,19 +17,50 @@ export default function ProductCatalogClient({
   initialProducts,
   pagination,
 }: Props) {
+  const router = useRouter();
   const searchParams = useSearchParams();
-  const initialCategory = searchParams.get("category") ?? "all";
-  const initialSearch = searchParams.get("search") ?? "";
-  const initialSort = searchParams.get("sort") ?? "default";
+
+  const category = searchParams.get("category") ?? "all";
+  const search = searchParams.get("search") ?? "";
+  const sort = searchParams.get("sort") ?? "default";
 
   const [items, setItems] = useState<Product[]>(initialProducts);
   const [totalItems, setTotalItems] = useState(pagination.totalItems);
   const [loadingApi, setLoadingApi] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
 
-  const [search, setSearch] = useState(initialSearch);
-  const [category, setCategory] = useState(initialCategory);
-  const [sort, setSort] = useState(initialSort);
+  function updateFilters(next: {
+    category?: string;
+    search?: string;
+    sort?: string;
+  }) {
+    const params = new URLSearchParams(searchParams.toString());
+
+    const nextCategory = next.category ?? category;
+    const nextSearch = next.search ?? search;
+    const nextSort = next.sort ?? sort;
+
+    if (nextCategory && nextCategory !== "all") {
+      params.set("category", nextCategory);
+    } else {
+      params.delete("category");
+    }
+
+    if (nextSearch.trim()) {
+      params.set("search", nextSearch);
+    } else {
+      params.delete("search");
+    }
+
+    if (nextSort && nextSort !== "default") {
+      params.set("sort", nextSort);
+    } else {
+      params.delete("sort");
+    }
+
+    const qs = params.toString();
+    router.replace(`/products${qs ? `?${qs}` : ""}`, { scroll: false });
+  }
 
   async function refreshFromApi(selectedCategory = category) {
     setLoadingApi(true);
@@ -64,11 +95,13 @@ export default function ProductCatalogClient({
   let filtered = items.filter((product) => {
     const matchesCategory =
       category === "all" ||
-      product.category.toLowerCase() === category.toLowerCase();
+      product.category.toLowerCase() === category.toLowerCase() ||
+      product.subCategory.toLowerCase() === category.toLowerCase();
     const matchesQuery =
       !query ||
       product.name.toLowerCase().includes(query) ||
       product.brand.toLowerCase().includes(query) ||
+      product.category.toLowerCase().includes(query) ||
       product.subCategory.toLowerCase().includes(query) ||
       product.description.toLowerCase().includes(query);
     return matchesCategory && matchesQuery;
@@ -83,7 +116,7 @@ export default function ProductCatalogClient({
       <section className="rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-semibold">
-            Filter &amp; Search Products (Client-Side)
+            Filter &amp; Search Products
           </h2>
           <div className="flex items-center gap-3">
             <span className="text-xs text-slate-500">
@@ -93,7 +126,7 @@ export default function ProductCatalogClient({
             <button
               type="button"
               disabled={loadingApi}
-              onClick={() => refreshFromApi(category)}
+              onClick={() => refreshFromApi("all")}
               className="rounded-lg border border-slate-300 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50"
             >
               {loadingApi ? "Refreshing..." : "Refresh from /api/products"}
@@ -119,7 +152,7 @@ export default function ProductCatalogClient({
               id="product-search"
               type="text"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => updateFilters({ search: e.target.value })}
               placeholder="Search name, brand..."
               className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
             />
@@ -135,11 +168,7 @@ export default function ProductCatalogClient({
             <select
               id="product-category"
               value={category}
-              onChange={(e) => {
-                const next = e.target.value;
-                setCategory(next);
-                void refreshFromApi(next);
-              }}
+              onChange={(e) => updateFilters({ category: e.target.value })}
               className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
             >
               <option value="all">All Categories</option>
@@ -161,7 +190,7 @@ export default function ProductCatalogClient({
             <select
               id="product-sort"
               value={sort}
-              onChange={(e) => setSort(e.target.value)}
+              onChange={(e) => updateFilters({ sort: e.target.value })}
               className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
             >
               <option value="default">Default Order</option>
@@ -173,7 +202,7 @@ export default function ProductCatalogClient({
 
       {filtered.length === 0 ? (
         <p className="rounded-xl bg-white p-6 text-sm text-slate-600 shadow-sm ring-1 ring-slate-200">
-          No loaded products matched your client-side filters.
+          No products matched your selected filters.
         </p>
       ) : (
         <div className="grid gap-4 sm:grid-cols-3">

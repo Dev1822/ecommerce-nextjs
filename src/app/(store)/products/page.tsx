@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import ProductCatalogClient from "@/components/ProductCatalogClient";
 import { getCatalogProducts } from "@/lib/catalog";
 import { getRenderedTimestamp } from "@/lib/products";
@@ -22,23 +21,14 @@ export default async function ProductsPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-2">
-          <h1 className="text-3xl font-bold tracking-tight">Products</h1>
-          <p className="text-slate-600">
-            {pagination.totalItems} products available.
-          </p>
-          <p className="font-mono text-xs text-slate-500">
-            Rendered at: {renderedAt}
-          </p>
-        </div>
-
-        <Link
-          href="/admin/products/new"
-          className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700"
-        >
-          + Add Product
-        </Link>
+      <div className="space-y-2">
+        <h1 className="text-3xl font-bold tracking-tight">Products</h1>
+        <p className="text-slate-600">
+          {pagination.totalItems} products available.
+        </p>
+        <p className="font-mono text-xs text-slate-500">
+          Rendered at: {renderedAt}
+        </p>
       </div>
 
       <Suspense

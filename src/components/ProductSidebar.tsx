@@ -1,6 +1,29 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
 
 export default function ProductSidebar() {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const currentCategory = searchParams.get("category");
+  const currentSort = searchParams.get("sort");
+  const currentSearch = searchParams.get("search");
+
+  const isAllProducts =
+    pathname === "/products" &&
+    !currentCategory &&
+    !currentSort &&
+    !currentSearch;
+
+  const linkClass = (active: boolean) =>
+    `block rounded-md px-2.5 py-1.5 transition-colors ${
+      active
+        ? "bg-slate-900 font-medium text-white"
+        : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+    }`;
+
   return (
     <aside className="w-full shrink-0 rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200 md:w-64">
       <div className="space-y-6">
@@ -10,17 +33,14 @@ export default function ProductSidebar() {
           </h2>
           <ul className="mt-2 space-y-1 text-sm">
             <li>
-              <Link
-                href="/products"
-                className="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
-              >
+              <Link href="/products" className={linkClass(isAllProducts)}>
                 All Products
               </Link>
             </li>
             <li>
               <Link
                 href="/products?category=phone"
-                className="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+                className={linkClass(currentCategory === "phone")}
               >
                 Phones
               </Link>
@@ -28,7 +48,7 @@ export default function ProductSidebar() {
             <li>
               <Link
                 href="/products?category=accessory"
-                className="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+                className={linkClass(currentCategory === "accessory")}
               >
                 Accessories
               </Link>
@@ -36,7 +56,7 @@ export default function ProductSidebar() {
             <li>
               <Link
                 href="/products?category=service"
-                className="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+                className={linkClass(currentCategory === "service")}
               >
                 Service Plans
               </Link>
@@ -44,7 +64,7 @@ export default function ProductSidebar() {
             <li>
               <Link
                 href="/products?category=warranty"
-                className="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+                className={linkClass(currentCategory === "warranty")}
               >
                 Warranty
               </Link>
@@ -52,7 +72,7 @@ export default function ProductSidebar() {
             <li>
               <Link
                 href="/products?category=tv"
-                className="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+                className={linkClass(currentCategory === "tv")}
               >
                 Cable TV
               </Link>
@@ -68,7 +88,7 @@ export default function ProductSidebar() {
             <li>
               <Link
                 href="/products?sort=price"
-                className="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+                className={linkClass(currentSort === "price")}
               >
                 Sort by Price
               </Link>
@@ -76,7 +96,7 @@ export default function ProductSidebar() {
             <li>
               <Link
                 href="/products?search=ACME"
-                className="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+                className={linkClass(currentSearch === "ACME")}
               >
                 Brand: ACME
               </Link>
@@ -92,7 +112,7 @@ export default function ProductSidebar() {
             <li>
               <Link
                 href="/products/ac3"
-                className="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+                className={linkClass(pathname === "/products/ac3")}
               >
                 AC3 Phone
               </Link>
@@ -100,7 +120,7 @@ export default function ProductSidebar() {
             <li>
               <Link
                 href="/products/ac7"
-                className="block rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+                className={linkClass(pathname === "/products/ac7")}
               >
                 AC7 Phone
               </Link>

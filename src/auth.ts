@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import { cookies } from "next/headers";
 import NextAuth, { type DefaultSession } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
@@ -19,6 +20,7 @@ declare module "next-auth" {
 }
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
+  trustHost: true,
   session: {
     strategy: "jwt",
   },
@@ -74,14 +76,24 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (account?.provider === "google" && user.email) {
         await connectToDatabase();
         const email = user.email.trim().toLowerCase();
+        const cookieStore = await cookies();
+        const wantsAdmin = cookieStore.get("pending_admin_role")?.value === "1";
+
+        if (wantsAdmin) {
+          cookieStore.delete("pending_admin_role");
+        }
+
         let dbUser = await User.findOne({ email });
 
         if (!dbUser) {
           dbUser = await User.create({
             name: user.name ?? "Google User",
             email,
-            role: "USER",
+            role: wantsAdmin ? "ADMIN" : "USER",
           });
+        } else if (wantsAdmin && dbUser.role !== "ADMIN") {
+          dbUser.role = "ADMIN";
+          await dbUser.save();
         }
 
         user.id = String(dbUser._id);
@@ -93,11 +105,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (user) {
         token.id = user.id;
         token.role = user.role;
-      } else if (token.email && !token.role) {
+      } else if (token.email) {
         await connectToDatabase();
         const dbUser = await User.findOne({
           email: token.email.toLowerCase(),
-        }).lean();
+        })
+          .select("_id role")
+          .lean();
         if (dbUser) {
           token.id = String(dbUser._id);
           token.role = (dbUser.role as UserRole) ?? "USER";

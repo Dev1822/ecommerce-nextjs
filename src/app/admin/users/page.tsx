@@ -1,8 +1,24 @@
+import { revalidatePath } from "next/cache";
+import { checkAdminAccess } from "@/lib/auth";
 import { connectToDatabase } from "@/lib/mongodb";
 import Order from "@/models/Order";
 import User from "@/models/User";
 
 export const dynamic = "force-dynamic";
+
+async function updateUserRoleAction(formData: FormData) {
+  "use server";
+  const access = await checkAdminAccess();
+  if (!access.authorized) return;
+
+  const userId = String(formData.get("userId") ?? "");
+  const role = formData.get("role") === "ADMIN" ? "ADMIN" : "USER";
+  if (!userId) return;
+
+  await connectToDatabase();
+  await User.findByIdAndUpdate(userId, { role });
+  revalidatePath("/admin/users");
+}
 
 export default async function AdminUsersPage() {
   await connectToDatabase();
@@ -37,6 +53,7 @@ export default async function AdminUsersPage() {
               <th className="px-4 py-3">Role</th>
               <th className="px-4 py-3">Orders</th>
               <th className="px-4 py-3">Joined</th>
+              <th className="px-4 py-3 text-right">Manage Role</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200">
@@ -56,6 +73,28 @@ export default async function AdminUsersPage() {
                     {u.createdAt
                       ? new Date(u.createdAt).toLocaleDateString()
                       : ""}
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <form
+                      action={updateUserRoleAction}
+                      className="inline-flex items-center gap-2"
+                    >
+                      <input type="hidden" name="userId" value={id} />
+                      <select
+                        name="role"
+                        defaultValue={u.role}
+                        className="rounded-md border border-slate-300 px-2 py-1 text-xs"
+                      >
+                        <option value="USER">USER</option>
+                        <option value="ADMIN">ADMIN</option>
+                      </select>
+                      <button
+                        type="submit"
+                        className="rounded-md bg-slate-900 px-2.5 py-1 text-xs font-medium text-white hover:bg-slate-700"
+                      >
+                        Save
+                      </button>
+                    </form>
                   </td>
                 </tr>
               );

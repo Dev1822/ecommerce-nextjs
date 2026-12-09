@@ -5,7 +5,7 @@ import RegisterForm from "@/components/auth/RegisterForm";
 export default async function RegisterPage() {
   const session = await auth();
   if (session?.user) {
-    redirect("/dashboard");
+    redirect(session.user.role === "ADMIN" ? "/admin" : "/dashboard");
   }
 
   return (
