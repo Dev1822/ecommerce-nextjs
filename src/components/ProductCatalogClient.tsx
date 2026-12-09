@@ -214,6 +214,9 @@ export default function ProductCatalogClient({
                   productId={product.id}
                   productName={product.name}
                   price={product.price}
+                  image={product.images[0]}
+                  variant={product.variants[0]?.name ?? "Standard"}
+                  maxStock={product.stock}
                   compact
                 />
                 <WishlistButton productId={product.id} compact />

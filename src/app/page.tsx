@@ -1,27 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
-import { connectToDatabase } from "@/lib/mongodb";
-import { serializeMongoProduct } from "@/lib/serialize-product";
-import Product from "@/models/Product";
-import type { Product as ProductType } from "@/types/product";
+import { getCatalogProducts } from "@/lib/catalog";
 
 export const revalidate = 60;
 
-async function getFeaturedProducts(): Promise<ProductType[]> {
-  try {
-    await connectToDatabase();
-    const docs = await Product.find().limit(3).lean();
-    return docs.map((doc) =>
-      serializeMongoProduct(doc as Record<string, unknown>)
-    );
-  } catch {
-    return [];
-  }
-}
-
 export default async function Home() {
   const storeName = process.env.NEXT_PUBLIC_STORE_NAME ?? "NovaMart";
-  const featured = await getFeaturedProducts();
+  const featured = (await getCatalogProducts()).slice(0, 3);
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center gap-16 px-6 py-16 sm:px-10">
@@ -78,14 +63,14 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* Featured Products from MongoDB */}
+      {/* Featured Products */}
       <section className="space-y-6">
         <div className="space-y-1">
           <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
             Featured Products
           </h2>
           <p className="text-sm text-slate-600">
-            Live items from your MongoDB catalog.
+            Explore featured items from our catalog.
           </p>
         </div>
 
@@ -95,7 +80,7 @@ export default async function Home() {
             <Link href="/products" className="font-medium underline">
               Products
             </Link>{" "}
-            to view the MongoDB catalog.
+            to view the catalog.
           </div>
         ) : (
           <div className="grid gap-6 sm:grid-cols-3">

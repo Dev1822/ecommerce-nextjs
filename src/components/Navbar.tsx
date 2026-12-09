@@ -11,11 +11,13 @@ const publicNavItems = [
   { href: "/", label: "Home" },
   { href: "/products", label: "Products" },
   { href: "/categories", label: "Categories" },
+  { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
 ];
 
 export default function Navbar({ user }: { user: SessionUser | null }) {
   const pathname = usePathname();
+  const hasHydrated = useCartStore((state) => state.hasHydrated);
   const cartCount = useCartStore((state) =>
     state.items.reduce((sum, item) => sum + item.quantity, 0)
   );
@@ -23,14 +25,18 @@ export default function Navbar({ user }: { user: SessionUser | null }) {
 
   const items = [
     ...publicNavItems,
-    { href: "/wishlist", label: `Wishlist (${wishlistCount})` },
-    { href: "/cart", label: `Cart (${cartCount})` },
+    {
+      href: "/cart",
+      label: hasHydrated ? `Cart (${cartCount})` : "Cart",
+    },
   ];
 
   if (user) {
-    items.push({ href: "/dashboard", label: "Dashboard" });
+    items.push({ href: "/orders", label: "My Orders" });
+    items.push({ href: "/wishlist", label: `Wishlist (${wishlistCount})` });
+    items.push({ href: "/dashboard", label: "Account" });
     if (user.role === "ADMIN") {
-      items.push({ href: "/admin", label: "Admin" });
+      items.push({ href: "/admin", label: "Admin Panel" });
     }
   }
 
@@ -72,20 +78,32 @@ export default function Navbar({ user }: { user: SessionUser | null }) {
                 type="submit"
                 className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
               >
-                Sign Out
+                Logout
               </button>
             </form>
           ) : (
-            <Link
-              href="/login"
-              className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-                pathname === "/login"
-                  ? "bg-slate-900 text-white"
-                  : "border border-slate-300 text-slate-700 hover:bg-slate-100"
-              }`}
-            >
-              Sign In
-            </Link>
+            <div className="flex items-center gap-2">
+              <Link
+                href="/login"
+                className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+                  pathname === "/login"
+                    ? "bg-slate-900 text-white"
+                    : "border border-slate-300 text-slate-700 hover:bg-slate-100"
+                }`}
+              >
+                Login
+              </Link>
+              <Link
+                href="/register"
+                className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+                  pathname === "/register"
+                    ? "bg-slate-900 text-white"
+                    : "text-slate-600 hover:bg-slate-100"
+                }`}
+              >
+                Register
+              </Link>
+            </div>
           )}
         </nav>
       </div>

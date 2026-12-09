@@ -2,7 +2,14 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
 
-const protectedRoutes = ["/dashboard", "/admin"];
+const protectedRoutes = [
+  "/dashboard",
+  "/admin",
+  "/checkout",
+  "/orders",
+  "/wishlist",
+  "/account",
+];
 const authRoutes = ["/login", "/register"];
 
 const matches = (pathname: string, routes: string[]) =>
@@ -33,5 +40,14 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/admin/:path*", "/login", "/register"],
+  matcher: [
+    "/dashboard/:path*",
+    "/admin/:path*",
+    "/checkout/:path*",
+    "/orders/:path*",
+    "/wishlist/:path*",
+    "/account/:path*",
+    "/login",
+    "/register",
+  ],
 };

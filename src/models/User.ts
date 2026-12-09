@@ -20,6 +20,10 @@ const userSchema = new Schema(
       type: String,
       select: false,
     },
+    image: {
+      type: String,
+      trim: true,
+    },
     role: {
       type: String,
       enum: ["USER", "ADMIN"],

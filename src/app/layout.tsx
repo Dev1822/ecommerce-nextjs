@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { auth } from "@/auth";
+import CartSyncManager from "@/components/CartSyncManager";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 import "./globals.css";
@@ -29,6 +30,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-slate-50 text-slate-900">
+        <CartSyncManager isAuthenticated={Boolean(session?.user)} />
         <Navbar user={session?.user ?? null} />
         <main className="flex flex-1 flex-col">{children}</main>
         <Footer />

@@ -1,5 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { checkAdminAccess } from "@/lib/auth";
+import { getCatalogProducts } from "@/lib/catalog";
 import { connectToDatabase } from "@/lib/mongodb";
 import { serializeMongoProduct } from "@/lib/serialize-product";
 import { productSchema } from "@/lib/validations/product.schema";
@@ -8,25 +9,9 @@ import Product from "@/models/Product";
 // GET /api/products
 export async function GET(request: Request) {
   try {
-    await connectToDatabase();
-
     const { searchParams } = new URL(request.url);
-    const category = searchParams.get("category");
-
-    const filter =
-      category && category !== "all"
-        ? {
-            $or: [
-              { category: new RegExp(`^${category}$`, "i") },
-              { type: new RegExp(`^${category}$`, "i") },
-            ],
-          }
-        : {};
-
-    const docs = await Product.find(filter).sort({ createdAt: -1 }).lean();
-    const products = docs.map((doc) =>
-      serializeMongoProduct(doc as Record<string, unknown>)
-    );
+    const category = searchParams.get("category") ?? undefined;
+    const products = await getCatalogProducts(category);
 
     return Response.json(
       {

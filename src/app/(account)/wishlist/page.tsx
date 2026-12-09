@@ -39,7 +39,7 @@ export default function WishlistPage() {
   }, [productIds.length]);
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-6 py-12">
+    <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold tracking-tight text-slate-900">
           Wishlist

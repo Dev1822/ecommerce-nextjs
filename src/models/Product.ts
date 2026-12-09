@@ -32,6 +32,12 @@ const productSchema = new Schema(
     },
     rating: {
       type: Number,
+      default: 0,
+      min: 0,
+    },
+    numReviews: {
+      type: Number,
+      default: 0,
       min: 0,
     },
     warranty_years: {
@@ -42,17 +48,46 @@ const productSchema = new Schema(
     },
     stock: {
       type: Number,
-      default: 0,
+      default: 10,
       min: 0,
     },
     category: {
       type: String,
       trim: true,
+      index: true,
+    },
+    subCategory: {
+      type: String,
+      trim: true,
+    },
+    images: {
+      type: [String],
+      default: [],
     },
     imageUrl: {
       type: String,
       trim: true,
       default: "/images/product-phone.svg",
+    },
+    variants: {
+      type: [
+        new Schema(
+          {
+            id: String,
+            name: String,
+            color: String,
+            price: Number,
+            stock: Number,
+          },
+          { _id: false }
+        ),
+      ],
+      default: [],
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
+      index: true,
     },
   },
   {

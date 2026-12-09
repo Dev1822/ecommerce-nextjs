@@ -1,5 +1,6 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { checkAdminAccess } from "@/lib/auth";
+import { getCatalogProductById } from "@/lib/catalog";
 import { connectToDatabase } from "@/lib/mongodb";
 import {
   buildProductIdQuery,
@@ -10,6 +11,7 @@ import {
   productSchema,
 } from "@/lib/validations/product.schema";
 import Product from "@/models/Product";
+import Order from "@/models/Order";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -18,18 +20,14 @@ type RouteContext = {
 // GET /api/products/:id
 export async function GET(_request: Request, context: RouteContext) {
   try {
-    await connectToDatabase();
     const { id } = await context.params;
-    const doc = await Product.findOne(buildProductIdQuery(id)).lean();
+    const product = await getCatalogProductById(id);
 
-    if (!doc) {
+    if (!product) {
       return Response.json({ error: "Product not found." }, { status: 404 });
     }
 
-    return Response.json(
-      serializeMongoProduct(doc as Record<string, unknown>),
-      { status: 200 }
-    );
+    return Response.json(product, { status: 200 });
   } catch (error) {
     console.error("GET /api/products/[id] error:", error);
     return Response.json(
@@ -178,9 +176,15 @@ export async function DELETE(_request: Request, context: RouteContext) {
 
     const { id } = await context.params;
     await connectToDatabase();
-    const deleted = await Product.findOneAndDelete(buildProductIdQuery(id));
+    const hasOrders = await Order.exists({ "items.productId": id });
 
-    if (!deleted) {
+    const result = hasOrders
+      ? await Product.findOneAndUpdate(buildProductIdQuery(id), {
+          $set: { isActive: false },
+        })
+      : await Product.findOneAndDelete(buildProductIdQuery(id));
+
+    if (!result) {
       return Response.json({ error: "Product not found." }, { status: 404 });
     }
 

@@ -52,6 +52,8 @@ export function serializeMongoProduct(doc: Record<string, unknown>): ProductType
     typeof doc.brand === "string" && doc.brand ? doc.brand : "ACME";
 
   const rating = typeof doc.rating === "number" ? doc.rating : 4.5;
+  const numReviews = typeof doc.numReviews === "number" ? doc.numReviews : 0;
+  const isActive = doc.isActive !== false;
 
   const descriptionParts: string[] = [];
   if (typeof doc.description === "string" && doc.description) {
@@ -88,6 +90,8 @@ export function serializeMongoProduct(doc: Record<string, unknown>): ProductType
     category,
     subCategory,
     rating,
+    numReviews,
+    isActive,
     images: [imageUrl],
     stock,
     variants: [

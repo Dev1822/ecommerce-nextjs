@@ -15,6 +15,8 @@ export interface Product {
   category: string;
   subCategory: string;
   rating: number;
+  numReviews?: number;
+  isActive?: boolean;
   images: string[];
   stock: number;
   variants: ProductVariant[];

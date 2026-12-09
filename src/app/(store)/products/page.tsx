@@ -1,20 +1,13 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import ProductCatalogClient from "@/components/ProductCatalogClient";
-import { connectToDatabase } from "@/lib/mongodb";
+import { getCatalogProducts } from "@/lib/catalog";
 import { getRenderedTimestamp } from "@/lib/products";
-import { serializeMongoProduct } from "@/lib/serialize-product";
-import Product from "@/models/Product";
 
 export const revalidate = 60;
 
 export default async function ProductsPage() {
-  await connectToDatabase();
-  const docs = await Product.find().sort({ createdAt: -1 }).lean();
-
-  const products = docs.map((doc) =>
-    serializeMongoProduct(doc as Record<string, unknown>)
-  );
+  const products = await getCatalogProducts();
 
   const pagination = {
     page: 1,
@@ -33,8 +26,7 @@ export default async function ProductsPage() {
         <div className="space-y-2">
           <h1 className="text-3xl font-bold tracking-tight">Products</h1>
           <p className="text-slate-600">
-            Stored in MongoDB &middot; {pagination.totalItems} products
-            available.
+            {pagination.totalItems} products available.
           </p>
           <p className="font-mono text-xs text-slate-500">
             Rendered at: {renderedAt}
